@@ -1,24 +1,53 @@
+import * as THREE from 'three';
 import { gsap } from 'gsap';
 
+const STYLE_DURATION = [2.6, 2.15, 2.05, 2.8, 2.6, 2.7, 2.8];
+const STYLE_EASE = [
+  'power2.inOut',
+  'power3.inOut',
+  'power3.inOut',
+  'sine.inOut',
+  'sine.inOut',
+  'power2.inOut',
+  'sine.inOut',
+];
+
+const scratchColor = new THREE.Color();
+function linearAccent(hex) {
+  scratchColor.set(hex).convertSRGBToLinear();
+  return [scratchColor.r, scratchColor.g, scratchColor.b];
+}
+
 export class MorphController {
-  constructor({ particleSystem, trees, reducedMotion = false }) {
+  constructor({ particleSystem, trees, metas, reducedMotion = false }) {
     this.ps = particleSystem;
     this.trees = trees;
+    this.metas = metas;
     this.index = 0;
     this.reduced = reducedMotion;
     this.active = null;
     this.morphing = false;
     this.onSettled = null;
+    this.ps.setMotionScale(reducedMotion ? 0.35 : 1);
   }
 
   intro(cloud) {
-    this.ps.prepareIntro(cloud, this.trees[0]);
+    const meta = this.metas[0];
+    this.ps.prepareIntro(cloud, this.trees[0], meta.style);
+    this.ps.setTransition({
+      exitStyle: meta.style,
+      enterStyle: meta.style,
+      idleStyle: meta.style,
+      tintA: linearAccent(meta.accent),
+      tintB: linearAccent(meta.accent),
+    });
     this.index = 0;
     this.morphing = true;
 
     const duration = this.reduced ? 1.8 : 3.6;
     const glow = this.ps.starGlow;
     const brightness = this.ps.shared.uBrightness;
+    const idleMix = this.ps.shared.uIdleMix;
     brightness.value = 0.72;
 
     this.active = gsap.timeline({
@@ -31,6 +60,7 @@ export class MorphController {
     this.active.to(this.ps.shared.uProgress, { value: 1, duration, ease: 'power2.inOut' }, 0);
     this.active.to(glow, { value: 1, duration: duration * 0.28, ease: 'power2.out' }, duration * 0.68);
     this.active.to(brightness, { value: 1, duration: duration * 0.5, ease: 'power2.inOut' }, duration * 0.45);
+    this.active.to(idleMix, { value: 1, duration: duration * 0.3, ease: 'sine.inOut' }, duration * 0.64);
   }
 
   goTo(nextIndex) {
@@ -38,26 +68,43 @@ export class MorphController {
     const target = ((nextIndex % len) + len) % len;
     if (target === this.index) return false;
 
+    const fromMeta = this.metas[this.index];
+    const toMeta = this.metas[target];
     this.index = target;
     this.active?.kill();
     this.active = null;
 
-    this.ps.beginMorph(this.trees[target]);
-    gsap.killTweensOf(this.ps.starGlow);
-    this.morphing = true;
+    // freeze the current look under the old style before swapping uniforms
+    this.ps.beginMorph(this.trees[target], toMeta.style);
+    this.ps.setTransition({
+      exitStyle: fromMeta.style,
+      enterStyle: toMeta.style,
+      idleStyle: toMeta.style,
+      tintA: linearAccent(fromMeta.accent),
+      tintB: linearAccent(toMeta.accent),
+    });
 
-    const duration = this.reduced ? 1.1 : 1.9;
     const glow = this.ps.starGlow;
     const brightness = this.ps.shared.uBrightness;
+    const idleMix = this.ps.shared.uIdleMix;
+    gsap.killTweensOf([glow, brightness, idleMix]);
+    idleMix.value = 0;
+    this.morphing = true;
+
+    const duration = this.reduced
+      ? 1.15
+      : (STYLE_DURATION[fromMeta.style] + STYLE_DURATION[toMeta.style]) * 0.5;
+    const ease = this.reduced ? 'power2.inOut' : STYLE_EASE[toMeta.style];
 
     this.active = gsap.timeline({
       onComplete: () => {
         this.morphing = false;
+        gsap.to(idleMix, { value: 1, duration: this.reduced ? 0.3 : 0.9, ease: 'sine.inOut' });
         this.onSettled?.(this.index);
       },
     });
 
-    this.active.to(this.ps.shared.uProgress, { value: 1, duration, ease: 'power3.inOut' }, 0);
+    this.active.to(this.ps.shared.uProgress, { value: 1, duration, ease }, 0);
     this.active.to(glow, { value: 0.06, duration: duration * 0.26, ease: 'power2.in' }, 0);
     this.active.to(glow, { value: 1, duration: duration * 0.34, ease: 'power2.out' }, duration * 0.66);
     this.active.to(brightness, { value: 0.66, duration: duration * 0.32, ease: 'power2.in' }, 0);

@@ -51,6 +51,7 @@ async function buildParticles() {
   morph = new MorphController({
     particleSystem: ps,
     trees,
+    metas: TREES,
     reducedMotion: quality.reducedMotion,
   });
 

@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { MORPH_SPAN, STAR_COUNT } from '../trees/helpers.js';
+import { MORPH_SPAN, STAR_COUNT, TREE_BASE, TREE_HEIGHT } from '../trees/helpers.js';
 
 const GROUND_Y = -2.05;
+const BASE_Y = TREE_BASE;
+const HEIGHT = TREE_HEIGHT;
+const PI = Math.PI;
+const TAU = Math.PI * 2;
+const ANGLE_6 = PI / 3;
+const ANGLE_4 = PI / 2;
+const QUARTER = PI / 4;
+
+const frac = (v) => v - Math.floor(v);
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 const vertexShader = /* glsl */ `
   uniform float uProgress;
@@ -16,6 +26,13 @@ const vertexShader = /* glsl */ `
   uniform float uStarGlow;
   uniform float uBrightness;
   uniform float uMirror;
+  uniform float uExitStyle;
+  uniform float uEnterStyle;
+  uniform float uIdleStyle;
+  uniform float uIdleMix;
+  uniform float uMotionScale;
+  uniform vec3 uTintA;
+  uniform vec3 uTintB;
 
   attribute vec3 aStart;
   attribute vec3 aEnd;
@@ -33,43 +50,182 @@ const vertexShader = /* glsl */ `
   varying vec3 vColor;
   varying float vAlpha;
 
+  const float PI = 3.14159265359;
+  const float BASE_Y = ${BASE_Y.toFixed(2)};
+  const float HEIGHT = ${HEIGHT.toFixed(2)};
+
+  vec2 radialOf(vec3 p) {
+    return normalize(p.xz + vec2(0.0001));
+  }
+
+  vec3 exitField(float style, vec3 p, float t, float seed) {
+    vec2 radial = radialOf(p);
+    vec2 tang = vec2(-radial.y, radial.x);
+    float ang = atan(p.z, p.x);
+    float hN = clamp((p.y - BASE_Y) / HEIGHT, 0.0, 1.0);
+    vec3 d = vec3(0.0);
+
+    if (style < 0.5) {
+      // golden spiral: unwind into a rising whirl
+      float ph = seed * 6.2831853 + t * 4.2;
+      d.xz = radial * (0.72 + 0.26 * sin(ph)) + tang * (1.05 + 0.4 * cos(ph * 1.3));
+      d.y = (0.2 + 0.6 * fract(seed * 7.13)) * sin(t * 2.6 + seed * 6.2831853) + 0.25 + hN * 0.45;
+    } else if (style < 1.5) {
+      // frost crystal: shatter along six faceted rays
+      float qa = floor(ang / 1.0471976 + 0.5) * 1.0471976;
+      vec2 qd = vec2(cos(qa), sin(qa));
+      float shard = fract(seed * 5.71);
+      d.xz = qd * (0.7 + 1.1 * shard) * (0.55 + 0.45 * sin(t * 3.1)) + radial * 0.5;
+      d.y = (fract(seed * 3.37) - 0.5) * 1.2 + 0.12;
+    } else if (style < 2.5) {
+      // prism lattice: snap apart along four straight corner lines
+      float qa = floor(ang / 1.5707963) * 1.5707963 + 0.7853982;
+      vec2 qd = vec2(cos(qa), sin(qa));
+      float node = step(0.78, fract(seed * 11.0));
+      d.xz = qd * (0.8 + 0.9 * node);
+      d.y = (fract(seed * 6.19) - 0.5) * 1.3 + 0.2;
+    } else if (style < 3.5) {
+      // classic pine: shed downward like loosened needles
+      float ph = seed * 6.2831853;
+      d.xz = radial * (0.3 + 0.18 * sin(ph + t * 5.0)) + tang * (0.25 * cos(ph * 1.7));
+      d.y = -1.25 - 0.6 * fract(seed * 9.7) + 0.22 * sin(ph + t * 3.2);
+    } else if (style < 4.5) {
+      // ribbon waltz: unfurl sideways in silk waves
+      float ph = seed * 6.2831853;
+      d.xz = tang * (1.25 + 0.5 * sin(ph + t * 3.4)) + radial * 0.3;
+      d.y = 0.3 * sin(ph * 1.4 + t * 5.0) + 0.12 * sin(t * 2.2);
+    } else if (style < 5.5) {
+      // starlight cascade: pour straight down
+      float ph = seed * 6.2831853;
+      d.xz = radial * (0.2 + 0.14 * sin(ph + t * 4.0)) - tang * 0.16;
+      d.y = -1.55 - 0.9 * fract(seed * 7.77);
+    } else {
+      // snow dream: puff upward into drifting flakes
+      float ph = seed * 6.2831853;
+      d.xz = radial * (0.5 + 0.2 * sin(t * 3.0)) + tang * 0.4 * sin(ph + t * 2.0);
+      d.y = 0.75 + 0.4 * fract(seed * 5.31) + 0.2 * sin(ph);
+    }
+    return d;
+  }
+
+  vec3 enterField(float style, vec3 p, float t, float seed) {
+    vec2 radial = radialOf(p);
+    vec2 tang = vec2(-radial.y, radial.x);
+    float ang = atan(p.z, p.x);
+    vec3 d = vec3(0.0);
+
+    if (style < 0.5) {
+      // golden spiral: wind inward along the coil
+      float ph = seed * 6.2831853;
+      d.xz = tang * (1.15 + 0.5 * sin(ph + t * 3.8)) - radial * 0.35;
+      d.y = 0.35 * sin(ph * 1.3 + t * 3.2) + 0.2;
+    } else if (style < 1.5) {
+      // frost crystal: fly in on faceted rays
+      float qa = floor(ang / 1.0471976 + 0.5) * 1.0471976;
+      vec2 qd = vec2(cos(qa), sin(qa));
+      d.xz = qd * (0.7 + 0.7 * fract(seed * 8.33)) + radial * 0.45;
+      d.y = (0.45 + 0.45 * sin(t * 2.1)) * (fract(seed * 4.91) - 0.25);
+    } else if (style < 2.5) {
+      // prism lattice: click together along the frame
+      float qa = floor(ang / 1.5707963) * 1.5707963 + 0.7853982;
+      vec2 qd = vec2(cos(qa), sin(qa));
+      d.xz = qd * 0.9 * (0.35 + 0.65 * sin(t * 2.6)) - radial * 0.2;
+      d.y = (fract(seed * 7.31) - 0.5) * 0.6 + 0.3;
+    } else if (style < 3.5) {
+      // classic pine: settle down from above
+      float ph = seed * 6.2831853;
+      d.xz = radial * 0.18 + tang * 0.14 * sin(ph + t * 2.2);
+      d.y = 1.2 + 0.25 * sin(ph);
+    } else if (style < 4.5) {
+      // ribbon waltz: weave in on a silk wave
+      float ph = seed * 6.2831853;
+      d.xz = tang * 1.0 * sin(ph + t * 4.2);
+      d.y = 0.25 * cos(ph * 1.2 + t * 4.0);
+    } else if (style < 5.5) {
+      // starlight cascade: rain in from the crown
+      d.xz = radial * 0.18;
+      d.y = 1.45 + 0.45 * fract(seed * 6.77);
+    } else {
+      // snow dream: gather softly out of the air
+      float ph = seed * 6.2831853;
+      d.xz = radial * 0.45 + tang * 0.2 * sin(ph + t * 2.4);
+      d.y = 0.5 + 0.2 * sin(ph);
+    }
+    return d;
+  }
+
+  vec3 idleField(float style, vec3 p, float seed) {
+    vec2 radial = radialOf(p);
+    vec2 tang = vec2(-radial.y, radial.x);
+    float ang = atan(p.z, p.x);
+    float hN = clamp((p.y - BASE_Y) / HEIGHT, 0.0, 1.0);
+    float edge = clamp(length(p.xz) / 1.6, 0.0, 1.0);
+    vec3 d = vec3(0.0);
+
+    if (style < 0.5) {
+      // golden spiral: slow living swirl, embers rising
+      float ph = uTime * 0.5 + hN * 3.2 + seed * 6.2831853;
+      d.xz = tang * sin(ph) * 0.04 * (0.4 + hN * 0.8);
+      d.y = sin(uTime * 0.7 + seed * 12.0) * 0.018 * (0.4 + hN);
+    } else if (style < 1.5) {
+      // frost crystal: held breath, sharp glints
+      float glint = pow(0.5 + 0.5 * sin(uTime * 1.7 + seed * 25.0), 8.0);
+      d.xz = radial * glint * 0.03;
+      d.y = glint * 0.022 + sin(uTime * 9.0 + seed * 40.0) * 0.004;
+    } else if (style < 2.5) {
+      // prism lattice: electric tension between nodes
+      float wave = sin(uTime * 2.0 + hN * 10.0 + seed * 3.0);
+      d.y = wave * 0.025;
+      d.xz = tang * sin(uTime * 1.6 + hN * 6.0 + seed * 2.0) * 0.016;
+    } else if (style < 3.5) {
+      // classic pine: branches swaying in the wind
+      float swing = sin(uTime * 0.9 + ang * 2.0 + hN * 2.0);
+      d.xz = vec2(swing, swing * 0.45) * 0.02 * (0.4 + edge);
+      d.y = abs(swing) * 0.008;
+    } else if (style < 4.5) {
+      // ribbon waltz: a travelling wave up the ribbons
+      float ph = uTime * 1.4 - hN * 6.5 + seed * 0.9;
+      d.xz = tang * sin(ph) * 0.035 * (0.5 + 0.5 * hN);
+      d.y = cos(ph) * 0.012;
+    } else if (style < 5.5) {
+      // starlight cascade: shimmering downward trickle
+      float ph = uTime * 1.6 - hN * 9.0 + seed * 0.7;
+      d.y = sin(ph) * 0.028 - 0.014;
+      d.xz = tang * sin(ph * 0.7) * 0.012;
+    } else {
+      // snow dream: slow floating snowfall
+      float ph = uTime * 0.35 + seed * 6.2831853;
+      d.x = sin(ph) * 0.035;
+      d.z = cos(ph * 0.8) * 0.028;
+      d.y = sin(ph * 0.6) * 0.03;
+    }
+    return d;
+  }
+
   void main() {
     float span = ${MORPH_SPAN.toFixed(2)};
-    float t = clamp((uProgress - aDelay * (1.0 - span)) / span, 0.0, 1.0);
-    t = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+    float rawT = clamp((uProgress - aDelay * (1.0 - span)) / span, 0.0, 1.0);
+    float t = rawT * rawT * rawT * (rawT * (rawT * 6.0 - 15.0) + 10.0);
+
+    float isStar = step(0.5, aTag);
+    float starMask = mix(1.0, 0.3, isStar);
 
     vec3 pos = mix(aStart, aEnd, t);
     vec3 col = mix(aColorStart, aColorEnd, t);
     float size = mix(aSizeStart, aSizeEnd, t);
     float alpha = mix(aAlphaStart, aAlphaEnd, t);
 
-    float arc = sin(t * 3.14159265);
-    float seed = fract(aSeed * 7.137);
-    float spin = arc * (0.3 + aSeed * 1.25);
+    float env = sin(t * PI);
+    vec3 flight = exitField(uExitStyle, aStart, t, aSeed) * (1.0 - t)
+                + enterField(uEnterStyle, aEnd, t, aSeed) * t;
+    pos += flight * env * uMotionScale * starMask;
 
-    float rl = max(length(pos.xz), 0.0001);
-    vec2 radial = pos.xz / rl;
-    vec2 tangent = vec2(-radial.y, radial.x);
-    pos.xz += radial * (spin * 0.55);
-    pos.xz += tangent * (sin(aSeed * 6.2831853 + uTime * 0.55) * spin * 0.35);
-    pos.y += (seed - 0.5) * spin * 1.25;
+    pos += idleField(uIdleStyle, pos, aSeed) * uIdleMix * uMotionScale * starMask;
 
-    float rot = spin * (fract(aSeed * 3.71) - 0.5) * 1.1;
-    float cs = cos(rot);
-    float sn = sin(rot);
-    pos.xz = vec2(cs * pos.x - sn * pos.z, sn * pos.x + cs * pos.z);
-
-    float vortex = arc * 1.7;
-    float vc = cos(vortex);
-    float vs = sin(vortex);
-    pos.xz = vec2(vc * pos.x - vs * pos.z, vs * pos.x + vc * pos.z);
-
-    float armAngle = atan(pos.z, pos.x);
-    float arms = sin(armAngle * 3.0 + pos.y * 0.9 - uTime * 0.8);
-    pos.xz *= 1.0 + arc * 0.3 * arms;
-    pos.y += arc * 0.22 * sin(armAngle * 2.0 + pos.y * 1.3 + uTime * 0.5);
-
-    col += vec3(0.3, 0.24, 0.14) * arc * 0.5;
+    vec3 tint = mix(uTintA, uTintB, t);
+    col += tint * env * 0.45 * uMotionScale;
+    alpha *= 1.0 + env * 0.3 * uMotionScale;
+    size *= 1.0 + env * 0.22 * uMotionScale;
 
     vec3 hoverDelta = pos - uHover;
     float hd = length(hoverDelta);
@@ -87,7 +243,6 @@ const vertexShader = /* glsl */ `
     size *= 1.0 + burst * 0.7;
 
     float twinkle = 0.76 + 0.24 * sin(uTime * (0.8 + aSeed * 2.2) + aPhase * 6.2831853);
-    float isStar = step(0.5, aTag);
     alpha *= mix(1.0, uStarGlow, isStar) * twinkle;
     size *= mix(1.0, 0.55 + uStarGlow * 0.9, isStar) * twinkle;
     col += vec3(0.35, 0.28, 0.14) * isStar * uStarGlow;
@@ -146,6 +301,187 @@ function smoothstepInverted(x, edge0, edge1) {
   return t * t * (3 - 2 * t);
 }
 
+function exitField(style, x, y, z, t, seed) {
+  const rx = x + 0.0001;
+  const rz = z + 0.0001;
+  const rl = Math.hypot(rx, rz);
+  const nx = rx / rl;
+  const nz = rz / rl;
+  const tx = -nz;
+  const tz = nx;
+  const ang = Math.atan2(z, x);
+  const hN = clamp01((y - BASE_Y) / HEIGHT);
+  let dx = 0;
+  let dy = 0;
+  let dz = 0;
+
+  if (style < 0.5) {
+    const ph = seed * TAU + t * 4.2;
+    const rMul = 0.72 + 0.26 * Math.sin(ph);
+    const tMul = 1.05 + 0.4 * Math.cos(ph * 1.3);
+    dx = nx * rMul + tx * tMul;
+    dz = nz * rMul + tz * tMul;
+    dy = (0.2 + 0.6 * frac(seed * 7.13)) * Math.sin(t * 2.6 + seed * TAU) + 0.25 + hN * 0.45;
+  } else if (style < 1.5) {
+    const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
+    const shard = frac(seed * 5.71);
+    const len = (0.7 + 1.1 * shard) * (0.55 + 0.45 * Math.sin(t * 3.1));
+    dx = Math.cos(qa) * len + nx * 0.5;
+    dz = Math.sin(qa) * len + nz * 0.5;
+    dy = (frac(seed * 3.37) - 0.5) * 1.2 + 0.12;
+  } else if (style < 2.5) {
+    const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
+    const node = frac(seed * 11.0) >= 0.78 ? 1 : 0;
+    const len = 0.8 + 0.9 * node;
+    dx = Math.cos(qa) * len;
+    dz = Math.sin(qa) * len;
+    dy = (frac(seed * 6.19) - 0.5) * 1.3 + 0.2;
+  } else if (style < 3.5) {
+    const ph = seed * TAU;
+    const rMul = 0.3 + 0.18 * Math.sin(ph + t * 5.0);
+    const tMul = 0.25 * Math.cos(ph * 1.7);
+    dx = nx * rMul + tx * tMul;
+    dz = nz * rMul + tz * tMul;
+    dy = -1.25 - 0.6 * frac(seed * 9.7) + 0.22 * Math.sin(ph + t * 3.2);
+  } else if (style < 4.5) {
+    const ph = seed * TAU;
+    const tMul = 1.25 + 0.5 * Math.sin(ph + t * 3.4);
+    dx = tx * tMul + nx * 0.3;
+    dz = tz * tMul + nz * 0.3;
+    dy = 0.3 * Math.sin(ph * 1.4 + t * 5.0) + 0.12 * Math.sin(t * 2.2);
+  } else if (style < 5.5) {
+    const ph = seed * TAU;
+    const rMul = 0.2 + 0.14 * Math.sin(ph + t * 4.0);
+    dx = nx * rMul - tx * 0.16;
+    dz = nz * rMul - tz * 0.16;
+    dy = -1.55 - 0.9 * frac(seed * 7.77);
+  } else {
+    const ph = seed * TAU;
+    const rMul = 0.5 + 0.2 * Math.sin(t * 3.0);
+    const tMul = 0.4 * Math.sin(ph + t * 2.0);
+    dx = nx * rMul + tx * tMul;
+    dz = nz * rMul + tz * tMul;
+    dy = 0.75 + 0.4 * frac(seed * 5.31) + 0.2 * Math.sin(ph);
+  }
+  return [dx, dy, dz];
+}
+
+function enterField(style, x, y, z, t, seed) {
+  const rx = x + 0.0001;
+  const rz = z + 0.0001;
+  const rl = Math.hypot(rx, rz);
+  const nx = rx / rl;
+  const nz = rz / rl;
+  const tx = -nz;
+  const tz = nx;
+  const ang = Math.atan2(z, x);
+  let dx = 0;
+  let dy = 0;
+  let dz = 0;
+
+  if (style < 0.5) {
+    const ph = seed * TAU;
+    const tMul = 1.15 + 0.5 * Math.sin(ph + t * 3.8);
+    dx = tx * tMul - nx * 0.35;
+    dz = tz * tMul - nz * 0.35;
+    dy = 0.35 * Math.sin(ph * 1.3 + t * 3.2) + 0.2;
+  } else if (style < 1.5) {
+    const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
+    const len = 0.7 + 0.7 * frac(seed * 8.33);
+    dx = Math.cos(qa) * len + nx * 0.45;
+    dz = Math.sin(qa) * len + nz * 0.45;
+    dy = (0.45 + 0.45 * Math.sin(t * 2.1)) * (frac(seed * 4.91) - 0.25);
+  } else if (style < 2.5) {
+    const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
+    const len = 0.9 * (0.35 + 0.65 * Math.sin(t * 2.6));
+    dx = Math.cos(qa) * len - nx * 0.2;
+    dz = Math.sin(qa) * len - nz * 0.2;
+    dy = (frac(seed * 7.31) - 0.5) * 0.6 + 0.3;
+  } else if (style < 3.5) {
+    const ph = seed * TAU;
+    const tMul = 0.14 * Math.sin(ph + t * 2.2);
+    dx = nx * 0.18 + tx * tMul;
+    dz = nz * 0.18 + tz * tMul;
+    dy = 1.2 + 0.25 * Math.sin(ph);
+  } else if (style < 4.5) {
+    const ph = seed * TAU;
+    const tMul = 1.0 * Math.sin(ph + t * 4.2);
+    dx = tx * tMul;
+    dz = tz * tMul;
+    dy = 0.25 * Math.cos(ph * 1.2 + t * 4.0);
+  } else if (style < 5.5) {
+    dx = nx * 0.18;
+    dz = nz * 0.18;
+    dy = 1.45 + 0.45 * frac(seed * 6.77);
+  } else {
+    const ph = seed * TAU;
+    const tMul = 0.2 * Math.sin(ph + t * 2.4);
+    dx = nx * 0.45 + tx * tMul;
+    dz = nz * 0.45 + tz * tMul;
+    dy = 0.5 + 0.2 * Math.sin(ph);
+  }
+  return [dx, dy, dz];
+}
+
+function idleField(style, x, y, z, time, seed) {
+  const rx = x + 0.0001;
+  const rz = z + 0.0001;
+  const rl = Math.hypot(rx, rz);
+  const nx = rx / rl;
+  const nz = rz / rl;
+  const tx = -nz;
+  const tz = nx;
+  const ang = Math.atan2(z, x);
+  const hN = clamp01((y - BASE_Y) / HEIGHT);
+  const edge = Math.min(1, Math.hypot(x, z) / 1.6);
+  let dx = 0;
+  let dy = 0;
+  let dz = 0;
+
+  if (style < 0.5) {
+    const ph = time * 0.5 + hN * 3.2 + seed * TAU;
+    const tMul = Math.sin(ph) * 0.04 * (0.4 + hN * 0.8);
+    dx = tx * tMul;
+    dz = tz * tMul;
+    dy = Math.sin(time * 0.7 + seed * 12.0) * 0.018 * (0.4 + hN);
+  } else if (style < 1.5) {
+    const glint = Math.pow(0.5 + 0.5 * Math.sin(time * 1.7 + seed * 25.0), 8);
+    dx = nx * glint * 0.03;
+    dz = nz * glint * 0.03;
+    dy = glint * 0.022 + Math.sin(time * 9.0 + seed * 40.0) * 0.004;
+  } else if (style < 2.5) {
+    const wave = Math.sin(time * 2.0 + hN * 10.0 + seed * 3.0);
+    dy = wave * 0.025;
+    const tMul = Math.sin(time * 1.6 + hN * 6.0 + seed * 2.0) * 0.016;
+    dx = tx * tMul;
+    dz = tz * tMul;
+  } else if (style < 3.5) {
+    const swing = Math.sin(time * 0.9 + ang * 2.0 + hN * 2.0);
+    const amt = 0.02 * (0.4 + edge);
+    dx = swing * amt;
+    dz = swing * 0.45 * amt;
+    dy = Math.abs(swing) * 0.008;
+  } else if (style < 4.5) {
+    const ph = time * 1.4 - hN * 6.5 + seed * 0.9;
+    const tMul = Math.sin(ph) * 0.035 * (0.5 + 0.5 * hN);
+    dx = tx * tMul;
+    dz = tz * tMul;
+    dy = Math.cos(ph) * 0.012;
+  } else if (style < 5.5) {
+    const ph = time * 1.6 - hN * 9.0 + seed * 0.7;
+    dy = Math.sin(ph) * 0.028 - 0.014;
+    const tMul = Math.sin(ph * 0.7) * 0.012;
+    dx = tx * tMul;
+    dz = tz * tMul;
+  } else {
+    const ph = time * 0.35 + seed * TAU;
+    dx = Math.sin(ph) * 0.035;
+    dz = Math.cos(ph * 0.8) * 0.028;
+    dy = Math.sin(ph * 0.6) * 0.03;
+  }
+  return [dx, dy, dz];
+}
+
 export class ParticleSystem {
   constructor({ count, pixelRatio = 1, mobile = false }) {
     this.count = count;
@@ -197,6 +533,13 @@ export class ParticleSystem {
       uBurstStrength: { value: 0 },
       uStarGlow: { value: 0 },
       uBrightness: { value: 1 },
+      uExitStyle: { value: 0 },
+      uEnterStyle: { value: 0 },
+      uIdleStyle: { value: 0 },
+      uIdleMix: { value: 0 },
+      uMotionScale: { value: 1 },
+      uTintA: { value: new THREE.Color(0, 0, 0) },
+      uTintB: { value: new THREE.Color(0, 0, 0) },
     };
     this.starGlow = this.shared.uStarGlow;
 
@@ -221,6 +564,7 @@ export class ParticleSystem {
     this.group.add(this.mirror, this.points);
 
     this.hoverTarget = 0;
+    this.matchCache = new WeakMap();
   }
 
   setSizeScale(scale) {
@@ -229,6 +573,19 @@ export class ParticleSystem {
 
   setPixelRatio(ratio) {
     this.shared.uPixelRatio.value = ratio;
+  }
+
+  setMotionScale(scale) {
+    this.shared.uMotionScale.value = scale;
+  }
+
+  setTransition({ exitStyle, enterStyle, idleStyle, tintA, tintB }) {
+    const s = this.shared;
+    s.uExitStyle.value = exitStyle;
+    s.uEnterStyle.value = enterStyle;
+    s.uIdleStyle.value = idleStyle;
+    if (tintA) s.uTintA.value.setRGB(tintA[0], tintA[1], tintA[2]);
+    if (tintB) s.uTintB.value.setRGB(tintB[0], tintB[1], tintB[2]);
   }
 
   _markAll() {
@@ -248,38 +605,155 @@ export class ParticleSystem {
     this.attrs.alphaStart.needsUpdate = true;
   }
 
-  _writeEnd(data) {
-    this.attrs.end.array.set(data.positions);
+  _writeEnd(tree, order = null) {
+    const count = this.count;
+    const pos = this.attrs.end.array;
+    const col = this.attrs.colorEnd.array;
+    const size = this.attrs.sizeEnd.array;
+    const alpha = this.attrs.alphaEnd.array;
+
+    if (!order) {
+      pos.set(tree.positions);
+      col.set(tree.colors);
+      size.set(tree.sizes);
+      alpha.set(tree.alphas);
+    } else {
+      const srcPos = tree.positions;
+      const srcCol = tree.colors;
+      const srcSize = tree.sizes;
+      const srcAlpha = tree.alphas;
+      for (let i = 0; i < count; i++) {
+        const j = order[i];
+        const i3 = i * 3;
+        const j3 = j * 3;
+        pos[i3] = srcPos[j3];
+        pos[i3 + 1] = srcPos[j3 + 1];
+        pos[i3 + 2] = srcPos[j3 + 2];
+        col[i3] = srcCol[j3];
+        col[i3 + 1] = srcCol[j3 + 1];
+        col[i3 + 2] = srcCol[j3 + 2];
+        size[i] = srcSize[j];
+        alpha[i] = srcAlpha[j];
+      }
+    }
+
     this.attrs.end.needsUpdate = true;
-    this.attrs.colorEnd.array.set(data.colors);
     this.attrs.colorEnd.needsUpdate = true;
-    this.attrs.sizeEnd.array.set(data.sizes);
     this.attrs.sizeEnd.needsUpdate = true;
-    this.attrs.alphaEnd.array.set(data.alphas);
     this.attrs.alphaEnd.needsUpdate = true;
   }
 
-  prepareIntro(cloud, tree) {
+  prepareIntro(cloud, tree, style) {
     this._writeStart(cloud);
     this._writeEnd(tree);
     this.attrs.tag.array.set(tree.tags);
     this.attrs.tag.needsUpdate = true;
-    this.randomizeDelays();
+    this.randomizeDelays(tree, style, 0.85);
     this.shared.uProgress.value = 0;
     this.shared.uStarGlow.value = 0;
+    this.shared.uIdleMix.value = 0;
     this._markAll();
   }
 
-  randomizeDelays() {
+  randomizeDelays(tree, style, spread = 0.5) {
+    const count = this.count;
     const arr = this.attrs.delay.array;
-    for (let i = 0; i < this.count; i++) {
-      arr[i] = Math.random() * 0.95;
+    const pos = tree ? tree.positions : null;
+
+    for (let i = 0; i < count; i++) {
+      let base = Math.random() * 0.85;
+      if (pos) {
+        const i3 = i * 3;
+        if (style === 0 || style === 4) {
+          const a = (Math.atan2(pos[i3 + 2], pos[i3]) + PI) / TAU;
+          base = 0.12 + a * 0.66;
+        } else if (style === 1) {
+          const r = Math.min(1, Math.hypot(pos[i3], pos[i3 + 2]) / 1.6);
+          base = 0.12 + (1 - r) * 0.6;
+        } else if (style === 2 || style === 3) {
+          const hN = clamp01((pos[i3 + 1] - BASE_Y) / HEIGHT);
+          base = 0.1 + hN * 0.7;
+        } else if (style === 5) {
+          const hN = clamp01((pos[i3 + 1] - BASE_Y) / HEIGHT);
+          base = 0.1 + (1 - hN) * 0.7;
+        }
+      }
+      arr[i] = Math.min(0.95, base * spread + Math.random() * 0.05);
     }
     this.attrs.delay.needsUpdate = true;
   }
 
+  _targetOrder(tree) {
+    const cached = this.matchCache.get(tree);
+    if (cached) return cached;
+
+    const count = this.count;
+    const tags = this.attrs.tag.array;
+    const target = tree.positions;
+    let starCount = 0;
+    while (starCount < count && tags[starCount] > 0.5) starCount++;
+
+    const bodyCount = count - starCount;
+    const keys = new Float32Array(bodyCount);
+    const order = new Array(bodyCount);
+    for (let k = 0; k < bodyCount; k++) {
+      const j3 = (k + starCount) * 3;
+      const band = Math.min(
+        47,
+        Math.max(0, Math.floor(((target[j3 + 1] - BASE_Y) / HEIGHT) * 48))
+      );
+      keys[k] = band * 128 + (Math.atan2(target[j3 + 2], target[j3]) + PI) / TAU;
+      order[k] = k + starCount;
+    }
+    order.sort((a, b) => keys[a - starCount] - keys[b - starCount]);
+
+    const cachedOrder = { starCount, order };
+    this.matchCache.set(tree, cachedOrder);
+    return cachedOrder;
+  }
+
+  _buildOrder(tree) {
+    const count = this.count;
+    const tags = this.attrs.tag.array;
+    const start = this.attrs.start.array;
+    const order = new Uint32Array(count);
+
+    const { starCount, order: dstOrder } = this._targetOrder(tree);
+    for (let i = 0; i < starCount; i++) order[i] = i;
+
+    const bodyCount = count - starCount;
+    if (bodyCount <= 0) return order;
+
+    const srcKeys = new Float32Array(bodyCount);
+    const srcOrder = new Array(bodyCount);
+    for (let k = 0; k < bodyCount; k++) {
+      const i3 = (k + starCount) * 3;
+      const band = Math.min(47, Math.max(0, Math.floor(((start[i3 + 1] - BASE_Y) / HEIGHT) * 48)));
+      srcKeys[k] = band * 128 + (Math.atan2(start[i3 + 2], start[i3]) + PI) / TAU;
+      srcOrder[k] = k;
+    }
+    srcOrder.sort((a, b) => srcKeys[a] - srcKeys[b]);
+
+    for (let k = 0; k < bodyCount; k++) {
+      order[srcOrder[k] + starCount] = dstOrder[k];
+    }
+    return order;
+  }
+
   snapshotAsStart() {
-    const { uProgress, uTime, uHover, uHoverStrength, uBurst, uBurstStrength } = this.shared;
+    const {
+      uProgress,
+      uTime,
+      uHover,
+      uHoverStrength,
+      uBurst,
+      uBurstStrength,
+      uExitStyle,
+      uEnterStyle,
+      uIdleStyle,
+      uIdleMix,
+      uMotionScale,
+    } = this.shared;
     const global = uProgress.value;
     const time = uTime.value;
     const hs = uHoverStrength.value;
@@ -290,6 +764,11 @@ export class ParticleSystem {
     const bx = uBurst.value.x;
     const by = uBurst.value.y;
     const bz = uBurst.value.z;
+    const exitStyle = uExitStyle.value;
+    const enterStyle = uEnterStyle.value;
+    const idleStyle = uIdleStyle.value;
+    const idleMix = uIdleMix.value;
+    const motion = uMotionScale.value;
 
     const start = this.attrs.start.array;
     const end = this.attrs.end.array;
@@ -301,64 +780,53 @@ export class ParticleSystem {
     const alphaEnd = this.attrs.alphaEnd.array;
     const delays = this.attrs.delay.array;
     const seeds = this.attrs.seed.array;
+    const tags = this.attrs.tag.array;
     const span = MORPH_SPAN;
-    const TAU = Math.PI * 2;
 
     for (let i = 0; i < this.count; i++) {
-      let t = (global - delays[i] * (1 - span)) / span;
-      t = Math.min(1, Math.max(0, t));
-      t = t * t * t * (t * (t * 6 - 15) + 10);
+      let rawT = (global - delays[i] * (1 - span)) / span;
+      rawT = Math.min(1, Math.max(0, rawT));
+      const t = rawT * rawT * rawT * (rawT * (rawT * 6 - 15) + 10);
 
       const i3 = i * 3;
-      let x = start[i3] + (end[i3] - start[i3]) * t;
-      let y = start[i3 + 1] + (end[i3 + 1] - start[i3 + 1]) * t;
-      let z = start[i3 + 2] + (end[i3 + 2] - start[i3 + 2]) * t;
+      const sx = start[i3];
+      const sy = start[i3 + 1];
+      const sz = start[i3 + 2];
+      const ex = end[i3];
+      const ey = end[i3 + 1];
+      const ez = end[i3 + 2];
 
-      const seedRaw = seeds[i];
-      const arc = Math.sin(t * Math.PI);
-      const seed = (seedRaw * 7.137) % 1;
-      const spin = arc * (0.3 + seedRaw * 1.25);
+      let x = sx + (ex - sx) * t;
+      let y = sy + (ey - sy) * t;
+      let z = sz + (ez - sz) * t;
 
-      const rl = Math.max(Math.hypot(x, z), 0.0001);
-      const rx = x / rl;
-      const rz = z / rl;
-      const tx = -rz;
-      const tz = rx;
+      const seed = seeds[i];
+      const isStar = tags[i] > 0.5 ? 1 : 0;
+      const starMask = 1 - 0.7 * isStar;
+      const env = Math.sin(t * PI);
 
-      x += rx * spin * 0.55 + tx * Math.sin(seedRaw * TAU + time * 0.55) * spin * 0.35;
-      z += rz * spin * 0.55 + tz * Math.sin(seedRaw * TAU + time * 0.55) * spin * 0.35;
-      y += (seed - 0.5) * spin * 1.25;
+      const da = exitField(exitStyle, sx, sy, sz, t, seed);
+      const db = enterField(enterStyle, ex, ey, ez, t, seed);
+      x += (da[0] * (1 - t) + db[0] * t) * env * motion * starMask;
+      y += (da[1] * (1 - t) + db[1] * t) * env * motion * starMask;
+      z += (da[2] * (1 - t) + db[2] * t) * env * motion * starMask;
 
-      const rot = spin * (((seedRaw * 3.71) % 1) - 0.5) * 1.1;
-      const cs = Math.cos(rot);
-      const sn = Math.sin(rot);
-      let nx = cs * x - sn * z;
-      let nz = sn * x + cs * z;
-
-      const vortex = arc * 1.7;
-      const vc = Math.cos(vortex);
-      const vs = Math.sin(vortex);
-      const vx = vc * nx - vs * nz;
-      const vz = vs * nx + vc * nz;
-      x = vx;
-      z = vz;
-
-      const armAngle = Math.atan2(z, x);
-      const arms = Math.sin(armAngle * 3 + y * 0.9 - time * 0.8);
-      const armScale = 1 + arc * 0.3 * arms;
-      x *= armScale;
-      z *= armScale;
-      y += arc * 0.22 * Math.sin(armAngle * 2 + y * 1.3 + time * 0.5);
+      if (idleMix > 0.0001) {
+        const idle = idleField(idleStyle, x, y, z, time, seed);
+        x += idle[0] * idleMix * motion * starMask;
+        y += idle[1] * idleMix * motion * starMask;
+        z += idle[2] * idleMix * motion * starMask;
+      }
 
       if (hs > 0.001) {
         let dx = x - hx;
         let dy = y - hy;
         let dz = z - hz;
         const hd = Math.max(Math.hypot(dx, dy, dz), 0.001);
-        const infl = (1 - smoothstepInverted(hd, 0, 1.4)) * hs;
-        x += (dx / hd) * infl * 0.32;
-        y += (dy / hd) * infl * 0.32;
-        z += (dz / hd) * infl * 0.32;
+        const infl = (1 - smoothstepInverted(hd, 0, 1.4)) * hs * 0.32;
+        x += (dx / hd) * infl;
+        y += (dy / hd) * infl;
+        z += (dz / hd) * infl;
       }
 
       if (bs > 0.001) {
@@ -390,10 +858,11 @@ export class ParticleSystem {
     this.attrs.alphaStart.needsUpdate = true;
   }
 
-  beginMorph(tree) {
+  beginMorph(tree, enterStyle) {
     this.snapshotAsStart();
-    this._writeEnd(tree);
-    this.randomizeDelays();
+    const order = this._buildOrder(tree);
+    this._writeEnd(tree, order);
+    this.randomizeDelays(tree, enterStyle);
     this.shared.uProgress.value = 0;
   }
 
