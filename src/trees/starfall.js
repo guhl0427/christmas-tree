@@ -45,7 +45,7 @@ export function buildStarlightCascade(count) {
       Math.sin(angle) * radius,
       bead ? pick(warm) : color,
       bead ? rand(2.2, 3.2) : rand(1.1, 2.2),
-      bead ? rand(0.75, 1) : rand(0.5, 0.9)
+      bead ? rand(0.75, 1) : rand(0.5, 0.9),
     );
   }
 
@@ -61,7 +61,7 @@ export function buildStarlightCascade(count) {
       Math.sin(angle) * radius,
       Math.random() < 0.55 ? pick(warm) : pick(silver),
       rand(0.9, 2.2),
-      rand(0.35, 0.7)
+      rand(0.35, 0.7),
     );
   }
 
@@ -82,7 +82,7 @@ export function buildStarlightCascade(count) {
         Math.sin(angle) * radius + rand(-0.01, 0.01),
         pick(warm),
         rand(0.6, 1.4),
-        rand(0.2, 0.55)
+        rand(0.2, 0.55),
       );
     }
   }
@@ -100,7 +100,7 @@ export function buildStarlightCascade(count) {
       Math.sin(angle) * radius,
       shade(pick(silver), rand(0.25, 0.65)),
       rand(0.35, 1.0),
-      rand(0.03, 0.14)
+      rand(0.03, 0.14),
     );
   }
 
@@ -117,7 +117,7 @@ export function buildStarlightCascade(count) {
       Math.sin(angle) * radius,
       pick([warm[1], silver[1], silver[0]]),
       rand(2.2, 3.6),
-      rand(0.5, 0.9)
+      rand(0.5, 0.9),
     );
   }
 

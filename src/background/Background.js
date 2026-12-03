@@ -256,7 +256,7 @@ export class Background {
         fragmentShader: backdropFragment,
         depthWrite: false,
         depthTest: false,
-      })
+      }),
     );
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(150, 90), material);
     mesh.position.set(0, 1.5, -32);
@@ -303,7 +303,7 @@ export class Background {
         depthWrite: false,
         depthTest: false,
         blending: THREE.AdditiveBlending,
-      })
+      }),
     );
 
     const points = new THREE.Points(geometry, material);
@@ -353,7 +353,7 @@ export class Background {
         depthWrite: false,
         depthTest: false,
         blending: THREE.AdditiveBlending,
-      })
+      }),
     );
 
     const points = new THREE.Points(geometry, material);
@@ -364,9 +364,30 @@ export class Background {
 
   _mist() {
     const configs = [
-      { pos: [-3.6, 0.4, -11.5], scale: [30, 10], opacity: 0.05, phase: 0.4, a: '#0b1526', b: '#170f24' },
-      { pos: [4.2, -0.4, -13], scale: [34, 11], opacity: 0.045, phase: 2.2, a: '#081021', b: '#1d122c' },
-      { pos: [0, -1.2, -8.5], scale: [26, 7], opacity: 0.04, phase: 4.1, a: '#0d172c', b: '#140d22' },
+      {
+        pos: [-3.6, 0.4, -11.5],
+        scale: [30, 10],
+        opacity: 0.05,
+        phase: 0.4,
+        a: '#0b1526',
+        b: '#170f24',
+      },
+      {
+        pos: [4.2, -0.4, -13],
+        scale: [34, 11],
+        opacity: 0.045,
+        phase: 2.2,
+        a: '#081021',
+        b: '#1d122c',
+      },
+      {
+        pos: [0, -1.2, -8.5],
+        scale: [26, 7],
+        opacity: 0.04,
+        phase: 4.1,
+        a: '#0d172c',
+        b: '#140d22',
+      },
     ];
 
     for (const cfg of configs) {
@@ -385,7 +406,7 @@ export class Background {
           depthWrite: false,
           depthTest: false,
           blending: THREE.AdditiveBlending,
-        })
+        }),
       );
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cfg.scale[0], cfg.scale[1]), material);
       mesh.position.set(...cfg.pos);
@@ -431,7 +452,7 @@ export class Background {
         depthWrite: false,
         depthTest: false,
         blending: THREE.AdditiveBlending,
-      })
+      }),
     );
 
     const points = new THREE.Points(geometry, material);
@@ -450,7 +471,7 @@ export class Background {
         depthWrite: false,
         depthTest: false,
         blending: THREE.AdditiveBlending,
-      })
+      }),
     );
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), material);
     mesh.rotation.x = -Math.PI / 2;

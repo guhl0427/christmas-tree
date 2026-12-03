@@ -62,7 +62,7 @@ export function buildPrismLattice(count) {
           z + rand(-0.05, 0.05),
           pick(nodes),
           rand(2.2, 4.2),
-          rand(0.55, 0.95)
+          rand(0.55, 0.95),
         );
       }
     }
@@ -98,7 +98,7 @@ export function buildPrismLattice(count) {
         [nodes[0], lines[2]],
         [0.9, 1.8],
         [0.4, 0.8],
-        0.012
+        0.012,
       );
     }
   }
@@ -116,7 +116,7 @@ export function buildPrismLattice(count) {
       Math.sin(angle) * radius,
       shade(pick([lines[0], lines[3]]), rand(0.2, 0.5)),
       rand(0.4, 1.1),
-      rand(0.035, 0.14)
+      rand(0.035, 0.14),
     );
   }
 
@@ -133,7 +133,7 @@ export function buildPrismLattice(count) {
       Math.sin(angle) * radius,
       shade(pick(lines), rand(0.35, 0.8)),
       rand(0.4, 1.2),
-      rand(0.04, 0.2)
+      rand(0.04, 0.2),
     );
   }
 

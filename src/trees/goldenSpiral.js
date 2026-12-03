@@ -29,7 +29,8 @@ export function buildGoldenSpiral(count) {
 
   const coilColor = (t, roll) => {
     if (roll > 0.965) return glint[1];
-    const base = t < 0.5 ? mixRGB(stops[0], stops[1], t * 2) : mixRGB(stops[1], stops[2], (t - 0.5) * 2);
+    const base =
+      t < 0.5 ? mixRGB(stops[0], stops[1], t * 2) : mixRGB(stops[1], stops[2], (t - 0.5) * 2);
     return shade(base, rand(0.8, 1.12));
   };
 
@@ -49,7 +50,7 @@ export function buildGoldenSpiral(count) {
       Math.sin(angle) * r,
       coilColor(t, roll),
       size,
-      rand(0.6, 0.95)
+      rand(0.6, 0.95),
     );
   }
 
@@ -67,7 +68,7 @@ export function buildGoldenSpiral(count) {
       Math.sin(angle) * radius,
       pick(glint),
       rand(1.8, 3.4),
-      rand(0.55, 0.9)
+      rand(0.55, 0.9),
     );
   }
 
@@ -84,7 +85,7 @@ export function buildGoldenSpiral(count) {
       Math.sin(angle) * radius,
       shade(pick(softGold), rand(0.4, 0.85)),
       rand(0.4, 1.0),
-      rand(0.05, 0.16)
+      rand(0.05, 0.16),
     );
   }
 
@@ -101,7 +102,7 @@ export function buildGoldenSpiral(count) {
       Math.sin(angle) * radius,
       shade(softGold[0], rand(0.35, 0.6)),
       rand(0.4, 1.0),
-      rand(0.03, 0.1)
+      rand(0.03, 0.1),
     );
   }
 
@@ -118,7 +119,7 @@ export function buildGoldenSpiral(count) {
       Math.sin(angle) * radius,
       shade(pick(softGold), rand(0.4, 1)),
       rand(0.35, 1.0),
-      rand(0.04, 0.2)
+      rand(0.04, 0.2),
     );
   }
 

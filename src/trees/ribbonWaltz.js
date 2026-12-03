@@ -31,7 +31,8 @@ export function buildRibbonWaltz(count) {
   const ribbonFrame = (t, ribbon) => {
     const taper = Math.pow(Math.sin(Math.PI * Math.min(1, t * 1.05)), 0.4);
     const width = (0.05 + 0.42 * taper) * (0.8 + 0.2 * Math.sin(t * TAU * 1.6 + ribbon * 2));
-    const angle = t * turns * TAU + (ribbon / RIBBONS) * TAU + 0.18 * Math.sin(t * TAU * 1.2 + ribbon * 2.1);
+    const angle =
+      t * turns * TAU + (ribbon / RIBBONS) * TAU + 0.18 * Math.sin(t * TAU * 1.2 + ribbon * 2.1);
     const radius = TREE_RADIUS * 0.92 * Math.pow(1 - t, 1.0) + 0.05;
     const tilt = 0.7 * Math.sin(t * TAU * 1.25 + ribbon * 2.2);
     return { taper, width, angle, radius, tilt };
@@ -61,7 +62,7 @@ export function buildRibbonWaltz(count) {
       rz * (radius - inward) + rz * Math.sin(tilt) * u * width + rand(-0.006, 0.006),
       back ? shade(color, 0.75) : color,
       rand(0.9, 1.6),
-      (back ? 0.22 : 0.42) + edge * 0.28
+      (back ? 0.22 : 0.42) + edge * 0.28,
     );
   }
 
@@ -83,7 +84,7 @@ export function buildRibbonWaltz(count) {
       rz * radius + rz * Math.sin(tilt) * u * width + rand(-0.008, 0.008),
       pick(glint),
       rand(1.4, 2.6),
-      rand(0.65, 0.98)
+      rand(0.65, 0.98),
     );
   }
 
@@ -108,7 +109,7 @@ export function buildRibbonWaltz(count) {
         z + rand(-0.04, 0.04),
         pick(glint),
         rand(0.7, 1.5),
-        rand(0.3, 0.65)
+        rand(0.3, 0.65),
       );
     }
   }
@@ -126,7 +127,7 @@ export function buildRibbonWaltz(count) {
       Math.sin(angle) * radius,
       shade(pick(glint), rand(0.5, 1)),
       rand(0.35, 1.0),
-      rand(0.04, 0.18)
+      rand(0.04, 0.18),
     );
   }
 

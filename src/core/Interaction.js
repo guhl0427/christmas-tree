@@ -136,7 +136,10 @@ export class Interaction {
       const now = performance.now();
       const tap = now - this.downTime < 280 && this.moved < 10;
       if (tap) {
-        if (now - this.lastTapTime < 360 && Math.hypot(e.clientX - this.lastTapX, e.clientY - this.lastTapY) < 46) {
+        if (
+          now - this.lastTapTime < 360 &&
+          Math.hypot(e.clientX - this.lastTapX, e.clientY - this.lastTapY) < 46
+        ) {
           const local = this.computeLocal(e.clientX, e.clientY);
           if (local) this.ps.burst(local);
           this.lastTapTime = 0;
@@ -160,7 +163,7 @@ export class Interaction {
     const rect = this.rect;
     this.ndc.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
-      -((clientY - rect.top) / rect.height) * 2 + 1
+      -((clientY - rect.top) / rect.height) * 2 + 1,
     );
     this.raycaster.setFromCamera(this.ndc, this.camera);
     const hit = this.raycaster.ray.intersectPlane(this.plane, this.hit);

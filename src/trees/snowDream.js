@@ -54,7 +54,7 @@ export function buildSnowDream(count) {
           z,
           color,
           soft ? rand(1.8, 3.4) : rand(0.9, 2.1),
-          soft ? rand(0.18, 0.36) : rand(0.5, 0.9)
+          soft ? rand(0.18, 0.36) : rand(0.5, 0.9),
         );
       }
     }
@@ -73,7 +73,7 @@ export function buildSnowDream(count) {
       Math.sin(angle) * radius,
       shade(pick(fir), rand(0.5, 1)),
       rand(0.8, 1.8),
-      rand(0.1, 0.25)
+      rand(0.1, 0.25),
     );
   }
 
@@ -101,7 +101,7 @@ export function buildSnowDream(count) {
         cz + Math.cos(bt) * Math.sin(a) * r,
         glowPoint ? pick(berryGlow) : pick([reds[0], reds[1], reds[2], shade(reds[3], 1.2)]),
         glowPoint ? rand(2.6, 3.8) : rand(2.0, 3.2),
-        glowPoint ? rand(0.7, 1) : rand(0.55, 0.95)
+        glowPoint ? rand(0.7, 1) : rand(0.55, 0.95),
       );
     }
   }
@@ -119,7 +119,7 @@ export function buildSnowDream(count) {
       Math.sin(angle) * radius,
       pick(warm),
       rand(0.8, 1.8),
-      rand(0.25, 0.55)
+      rand(0.25, 0.55),
     );
   }
 
@@ -135,7 +135,7 @@ export function buildSnowDream(count) {
       Math.sin(a) * r,
       pick(snow),
       rand(1.0, 2.6),
-      rand(0.06, 0.22)
+      rand(0.06, 0.22),
     );
   }
 
@@ -152,7 +152,7 @@ export function buildSnowDream(count) {
       Math.sin(angle) * radius,
       shade(pick(snow), rand(0.4, 0.9)),
       rand(0.35, 1.1),
-      rand(0.04, 0.18)
+      rand(0.04, 0.18),
     );
   }
 

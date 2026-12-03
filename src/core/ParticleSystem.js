@@ -765,10 +765,7 @@ export class ParticleSystem {
     const order = new Array(bodyCount);
     for (let k = 0; k < bodyCount; k++) {
       const j3 = (k + starCount) * 3;
-      const band = Math.min(
-        47,
-        Math.max(0, Math.floor(((target[j3 + 1] - BASE_Y) / HEIGHT) * 48))
-      );
+      const band = Math.min(47, Math.max(0, Math.floor(((target[j3 + 1] - BASE_Y) / HEIGHT) * 48)));
       keys[k] = band * 128 + (Math.atan2(target[j3 + 2], target[j3]) + PI) / TAU;
       order[k] = k + starCount;
     }
@@ -885,7 +882,7 @@ export class ParticleSystem {
         maxErr,
         Math.abs(start[i3] - fx),
         Math.abs(start[i3 + 1] - fy),
-        Math.abs(start[i3 + 2] - fz)
+        Math.abs(start[i3 + 2] - fz),
       );
     }
 

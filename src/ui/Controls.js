@@ -133,12 +133,12 @@ export class Controls {
     gsap.fromTo(
       [this.elZh, this.elEn],
       { opacity: 0, y: 6 },
-      { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out', stagger: 0.04 }
+      { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out', stagger: 0.04 },
     );
     gsap.fromTo(
       this.elCurrent,
       { opacity: 0.15, y: 3 },
-      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' }
+      { opacity: 1, y: 0, duration: 0.5, ease: 'power2.out' },
     );
   }
 

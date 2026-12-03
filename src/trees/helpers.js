@@ -83,7 +83,7 @@ export function addStar(raw, options = {}) {
       color,
       rand(1.5, 2.6),
       rand(0.6, 0.95),
-      1
+      1,
     );
   }
 
@@ -106,7 +106,7 @@ export function addStar(raw, options = {}) {
       nearCore ? sparkColor : coreColor,
       nearCore ? rand(2.2, 3.6) : rand(0.8, 1.6),
       nearCore ? rand(0.7, 1) : rand(0.3, 0.7),
-      1
+      1,
     );
   }
 
@@ -121,7 +121,7 @@ export function addStar(raw, options = {}) {
       Math.random() < 0.3 ? sparkColor : edgeColor,
       rand(0.5, 1.4),
       rand(0.12, 0.4),
-      1
+      1,
     );
   }
 }
@@ -142,11 +142,29 @@ export function addAura(raw, n, options = {}) {
     const spread = radius * (0.55 + Math.pow(Math.random(), 0.6) * 0.55) * (1 - t * 0.3);
     const y = baseY + t * (topY - baseY);
     const c = shade(pick(colors), rand(0.5, 0.95));
-    add(raw, Math.cos(a) * spread, y, Math.sin(a) * spread, c, rand(size[0], size[1]), rand(alpha[0], alpha[1]));
+    add(
+      raw,
+      Math.cos(a) * spread,
+      y,
+      Math.sin(a) * spread,
+      c,
+      rand(size[0], size[1]),
+      rand(alpha[0], alpha[1]),
+    );
   }
 }
 
-export function addSphereCluster(raw, cx, cy, cz, radius, n, colors, sizeRange = [1.2, 2.4], alphaRange = [0.7, 1]) {
+export function addSphereCluster(
+  raw,
+  cx,
+  cy,
+  cz,
+  radius,
+  n,
+  colors,
+  sizeRange = [1.2, 2.4],
+  alphaRange = [0.7, 1],
+) {
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU;
     const b = Math.asin(rand(-1, 1));
@@ -158,7 +176,7 @@ export function addSphereCluster(raw, cx, cy, cz, radius, n, colors, sizeRange =
       cz + Math.cos(b) * Math.sin(a) * r,
       pick(colors),
       rand(sizeRange[0], sizeRange[1]),
-      rand(alphaRange[0], alphaRange[1])
+      rand(alphaRange[0], alphaRange[1]),
     );
   }
 }
@@ -173,7 +191,7 @@ export function sampleSegment(raw, a, b, n, colors, sizeRange, alphaRange, jitte
       lerp(a[2], b[2], t) + rand(-jitter, jitter),
       pick(colors),
       rand(sizeRange[0], sizeRange[1]),
-      rand(alphaRange[0], alphaRange[1])
+      rand(alphaRange[0], alphaRange[1]),
     );
   }
 }

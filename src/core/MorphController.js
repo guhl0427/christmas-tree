@@ -59,9 +59,21 @@ export class MorphController {
     });
 
     this.active.to(this.ps.shared.uProgress, { value: 1, duration, ease: 'power2.inOut' }, 0);
-    this.active.to(glow, { value: 1, duration: duration * 0.28, ease: 'power2.out' }, duration * 0.68);
-    this.active.to(brightness, { value: 1, duration: duration * 0.5, ease: 'power2.inOut' }, duration * 0.45);
-    this.active.to(idleMix, { value: 1, duration: duration * 0.3, ease: 'sine.inOut' }, duration * 0.64);
+    this.active.to(
+      glow,
+      { value: 1, duration: duration * 0.28, ease: 'power2.out' },
+      duration * 0.68,
+    );
+    this.active.to(
+      brightness,
+      { value: 1, duration: duration * 0.5, ease: 'power2.inOut' },
+      duration * 0.45,
+    );
+    this.active.to(
+      idleMix,
+      { value: 1, duration: duration * 0.3, ease: 'sine.inOut' },
+      duration * 0.64,
+    );
   }
 
   goTo(nextIndex) {
@@ -109,9 +121,17 @@ export class MorphController {
 
     this.active.to(this.ps.shared.uProgress, { value: 1, duration, ease }, 0);
     this.active.to(glow, { value: 0.06, duration: duration * 0.26, ease: 'power2.in' }, 0);
-    this.active.to(glow, { value: 1, duration: duration * 0.34, ease: 'power2.out' }, duration * 0.66);
+    this.active.to(
+      glow,
+      { value: 1, duration: duration * 0.34, ease: 'power2.out' },
+      duration * 0.66,
+    );
     this.active.to(brightness, { value: 0.66, duration: duration * 0.32, ease: 'power2.in' }, 0);
-    this.active.to(brightness, { value: 1, duration: duration * 0.38, ease: 'power2.out' }, duration * 0.6);
+    this.active.to(
+      brightness,
+      { value: 1, duration: duration * 0.38, ease: 'power2.out' },
+      duration * 0.6,
+    );
 
     return true;
   }

@@ -35,11 +35,7 @@ export function buildClassicPine(count) {
     const angle = rand(0, TAU);
     const radial = envelope * Math.pow(Math.random(), 0.5) * rand(0.86, 1.08);
     const tip = radial / Math.max(envelope, 0.001);
-    const y =
-      TREE_BASE +
-      tt * TREE_HEIGHT +
-      rand(-0.11, 0.12) -
-      tip * 0.14;
+    const y = TREE_BASE + tt * TREE_HEIGHT + rand(-0.11, 0.12) - tip * 0.14;
 
     let idx = 0;
     if (tip > 0.3) idx = 1;
@@ -49,7 +45,15 @@ export function buildClassicPine(count) {
     let color = greens[idx];
     if (Math.random() < 0.022) color = golds[1];
 
-    add(raw, Math.cos(angle) * radial, y, Math.sin(angle) * radial, color, rand(1.1, 2.5), rand(0.6, 0.95));
+    add(
+      raw,
+      Math.cos(angle) * radial,
+      y,
+      Math.sin(angle) * radial,
+      color,
+      rand(1.1, 2.5),
+      rand(0.6, 0.95),
+    );
   }
 
   // soft green body light between the branches
@@ -65,7 +69,7 @@ export function buildClassicPine(count) {
       Math.sin(angle) * radius,
       shade(pick([greens[1], greens[2]]), rand(0.5, 0.9)),
       rand(0.7, 1.6),
-      rand(0.08, 0.22)
+      rand(0.08, 0.22),
     );
   }
 
@@ -82,7 +86,7 @@ export function buildClassicPine(count) {
       Math.sin(angle) * radius,
       pick([greens[4], greens[3], golds[1]]),
       rand(0.8, 1.8),
-      rand(0.4, 0.8)
+      rand(0.4, 0.8),
     );
   }
 
@@ -101,7 +105,7 @@ export function buildClassicPine(count) {
       Math.sin(angle) * radius + rand(-0.03, 0.03),
       bead ? golds[2] : golds[1],
       bead ? rand(2.6, 3.8) : rand(1.2, 2.4),
-      rand(0.55, 0.95)
+      rand(0.55, 0.95),
     );
   }
 
@@ -127,9 +131,11 @@ export function buildClassicPine(count) {
         cz + (highlight ? rand(-0.02, 0.02) : 0),
         highlight ? 0.028 : rand(0.06, 0.09),
         highlight ? 1 : 1,
-        highlight ? [golds[2], frost[2]] : [baseColor, shade(baseColor, 0.62), shade(baseColor, 1.35)],
+        highlight
+          ? [golds[2], frost[2]]
+          : [baseColor, shade(baseColor, 0.62), shade(baseColor, 1.35)],
         highlight ? [2.4, 3.4] : [2.0, 3.4],
-        highlight ? [0.85, 1] : [0.7, 1]
+        highlight ? [0.85, 1] : [0.7, 1],
       );
     }
   }
@@ -147,7 +153,7 @@ export function buildClassicPine(count) {
       Math.sin(angle) * radius,
       pick(golds),
       rand(0.7, 1.7),
-      rand(0.3, 0.7)
+      rand(0.3, 0.7),
     );
   }
 
@@ -164,7 +170,7 @@ export function buildClassicPine(count) {
       Math.sin(angle) * radius,
       pick(frost),
       rand(0.4, 1.0),
-      rand(0.08, 0.28)
+      rand(0.08, 0.28),
     );
   }
 

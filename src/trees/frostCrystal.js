@@ -36,7 +36,15 @@ export function buildFrostCrystal(count) {
     const z = Math.sin(angle) * (radius + spread);
     const y = TREE_BASE + t * TREE_HEIGHT + rand(-0.03, 0.03);
     const nearTip = t > 0.82;
-    add(raw, x, y, z, nearTip ? ice[3] : pick([ice[0], ice[1], ice[2]]), nearTip ? rand(1.5, 2.8) : rand(0.9, 2.0), rand(0.5, 0.9));
+    add(
+      raw,
+      x,
+      y,
+      z,
+      nearTip ? ice[3] : pick([ice[0], ice[1], ice[2]]),
+      nearTip ? rand(1.5, 2.8) : rand(0.9, 2.0),
+      rand(0.5, 0.9),
+    );
   }
 
   // frosted facets glowing inside the ice frame
@@ -52,7 +60,7 @@ export function buildFrostCrystal(count) {
       Math.sin(angle) * radius,
       shade(pick(ice), rand(0.3, 0.75)),
       rand(0.7, 1.6),
-      rand(0.14, 0.38)
+      rand(0.14, 0.38),
     );
   }
 
@@ -70,7 +78,7 @@ export function buildFrostCrystal(count) {
       Math.sin(angle) * radius,
       pick([ice[1], ice[2], ice[3], ice[0]]),
       brim ? rand(2.0, 3.2) : rand(0.9, 2.1),
-      brim ? rand(0.6, 0.95) : rand(0.2, 0.46)
+      brim ? rand(0.6, 0.95) : rand(0.2, 0.46),
     );
   }
 
@@ -94,7 +102,7 @@ export function buildFrostCrystal(count) {
         z + rand(-0.015, 0.015),
         pick([ice[2], ice[3]]),
         rand(0.7, 1.5),
-        rand(0.45, 0.9)
+        rand(0.45, 0.9),
       );
     }
   }
@@ -111,7 +119,7 @@ export function buildFrostCrystal(count) {
       Math.sin(a) * r,
       pick(ice),
       rand(0.9, 2.4),
-      rand(0.1, 0.3)
+      rand(0.1, 0.3),
     );
   }
 
@@ -125,11 +133,7 @@ export function buildFrostCrystal(count) {
     const cy = TREE_BASE + t0 * TREE_HEIGHT;
     const verts = [];
     for (let v = 0; v < 3; v++) {
-      verts.push([
-        cx + rand(-0.26, 0.26),
-        cy + rand(-0.35, 0.35),
-        cz + rand(-0.26, 0.26),
-      ]);
+      verts.push([cx + rand(-0.26, 0.26), cy + rand(-0.35, 0.35), cz + rand(-0.26, 0.26)]);
     }
     const n = Math.round(70 * scale) + 20;
     for (let i = 0; i < n; i++) {
@@ -147,7 +151,7 @@ export function buildFrostCrystal(count) {
         verts[0][2] * a + verts[1][2] * b + verts[2][2] * c,
         pick([ice[1], ice[2]]),
         rand(0.6, 1.5),
-        rand(0.05, 0.16)
+        rand(0.05, 0.16),
       );
     }
   }
@@ -179,7 +183,7 @@ export function buildFrostCrystal(count) {
           cz + (dz * u + rand(-0.012, 0.012)) * size,
           pick([ice[2], ice[3]]),
           rand(0.7, 1.6),
-          rand(0.5, 0.9)
+          rand(0.5, 0.9),
         );
       }
       // little branches on each arm
@@ -188,7 +192,17 @@ export function buildFrostCrystal(count) {
         const bx = cx + dx * u * size;
         const by = cy + dy * u * size;
         const bz = cz + dz * u * size;
-        addSphereCluster(raw, bx, by, bz, size * 0.12, Math.round(5 * scale) + 2, [ice[2], ice[3]], [0.6, 1.2], [0.5, 0.8]);
+        addSphereCluster(
+          raw,
+          bx,
+          by,
+          bz,
+          size * 0.12,
+          Math.round(5 * scale) + 2,
+          [ice[2], ice[3]],
+          [0.6, 1.2],
+          [0.5, 0.8],
+        );
       }
     }
   }
@@ -205,10 +219,23 @@ export function buildFrostCrystal(count) {
     const size = rand(0.22, 0.4);
     const verts = [];
     for (let v = 0; v < 3; v++) {
-      verts.push([cx + rand(-size, size), cy + rand(-size * 1.4, size * 1.4), cz + rand(-size, size)]);
+      verts.push([
+        cx + rand(-size, size),
+        cy + rand(-size * 1.4, size * 1.4),
+        cz + rand(-size, size),
+      ]);
     }
     for (let e = 0; e < 3; e++) {
-      sampleSegment(raw, verts[e], verts[(e + 1) % 3], Math.round(26 * scale) + 6, [ice[2], ice[3]], [0.6, 1.4], [0.35, 0.7], 0.012);
+      sampleSegment(
+        raw,
+        verts[e],
+        verts[(e + 1) % 3],
+        Math.round(26 * scale) + 6,
+        [ice[2], ice[3]],
+        [0.6, 1.4],
+        [0.35, 0.7],
+        0.012,
+      );
     }
   }
 
@@ -225,7 +252,7 @@ export function buildFrostCrystal(count) {
       Math.sin(angle) * radius,
       shade(pick(ice), rand(0.35, 0.8)),
       rand(0.4, 1.2),
-      rand(0.05, 0.25)
+      rand(0.05, 0.25),
     );
   }
 

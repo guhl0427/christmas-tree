@@ -43,7 +43,7 @@ export class SceneManager {
       new THREE.Vector2(window.innerWidth, window.innerHeight),
       quality.mobile ? 0.62 : 0.72,
       0.55,
-      0.38
+      0.38,
     );
 
     this.composer.addPass(this.renderPass);
