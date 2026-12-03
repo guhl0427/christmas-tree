@@ -106,7 +106,9 @@ async function buildParticles() {
   };
   controls.ready();
 
-  window.__noel = { sceneMgr, bg, ps, morph, interaction, controls, trees };
+  if (import.meta.env.DEV) {
+    window.__noel = { sceneMgr, bg, ps, morph, interaction, controls, trees };
+  }
 }
 
 function step(dir) {

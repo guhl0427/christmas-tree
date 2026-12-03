@@ -556,9 +556,9 @@ export class ParticleSystem {
     this.geometry = new THREE.BufferGeometry();
     this.morphing = false;
 
-    const attr = (name, size) => {
+    const attr = (name, size, usage = THREE.DynamicDrawUsage) => {
       const a = new THREE.BufferAttribute(new Float32Array(count * size), size);
-      a.setUsage(THREE.DynamicDrawUsage);
+      a.setUsage(usage);
       this.geometry.setAttribute(name, a);
       return a;
     };
@@ -573,9 +573,9 @@ export class ParticleSystem {
       alphaStart: attr('aAlphaStart', 1),
       alphaEnd: attr('aAlphaEnd', 1),
       delay: attr('aDelay', 1),
-      seed: attr('aSeed', 1),
-      phase: attr('aPhase', 1),
-      tag: attr('aTag', 1),
+      seed: attr('aSeed', 1, THREE.StaticDrawUsage),
+      phase: attr('aPhase', 1, THREE.StaticDrawUsage),
+      tag: attr('aTag', 1, THREE.StaticDrawUsage),
     };
 
     for (let i = 0; i < count; i++) {

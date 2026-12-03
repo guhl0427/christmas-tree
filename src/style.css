@@ -3,8 +3,8 @@
 :root {
   --bg: #04050c;
   --ink: #f3eee2;
-  --muted: rgba(214, 218, 238, 0.5);
-  --faint: rgba(214, 218, 238, 0.3);
+  --muted: rgba(214, 218, 238, 0.62);
+  --faint: rgba(214, 218, 238, 0.56);
   --gold: #f0d8a8;
   --accent: #ffcf7a;
   --line: rgba(255, 222, 170, 0.16);
@@ -224,7 +224,7 @@ body {
   display: flex;
   align-items: baseline;
   gap: 9px;
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.5em;
   color: var(--faint);
   font-variant-numeric: tabular-nums;
@@ -253,11 +253,11 @@ body {
 }
 
 .meta__en {
-  font-size: 8.5px;
-  letter-spacing: 0.52em;
-  text-indent: 0.52em;
+  font-size: 11px;
+  letter-spacing: 0.42em;
+  text-indent: 0.42em;
   text-transform: uppercase;
-  color: rgba(214, 218, 238, 0.38);
+  color: rgba(214, 218, 238, 0.56);
 }
 
 .meta__rule {
@@ -269,9 +269,9 @@ body {
 
 .meta__hint {
   margin-top: 4px;
-  font-size: 9.5px;
-  letter-spacing: 0.26em;
-  color: rgba(210, 214, 235, 0.3);
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  color: rgba(210, 214, 235, 0.56);
   white-space: nowrap;
 }
 
@@ -332,9 +332,9 @@ body {
 }
 
 .boot__hint {
-  font-size: 9.5px;
+  font-size: 11px;
   letter-spacing: 0.4em;
-  color: rgba(214, 218, 238, 0.32);
+  color: rgba(214, 218, 238, 0.56);
 }
 
 .boot__error {
@@ -393,13 +393,13 @@ body {
   }
 
   .meta__en {
-    font-size: 8px;
-    letter-spacing: 0.4em;
-    text-indent: 0.4em;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-indent: 0.3em;
   }
 
   .meta__hint {
-    font-size: 8.5px;
+    font-size: 10px;
     letter-spacing: 0.18em;
   }
 
