@@ -301,185 +301,252 @@ function smoothstepInverted(x, edge0, edge1) {
   return t * t * (3 - 2 * t);
 }
 
-function exitField(style, x, y, z, t, seed) {
-  const rx = x + 0.0001;
-  const rz = z + 0.0001;
-  const rl = Math.hypot(rx, rz);
-  const nx = rx / rl;
-  const nz = rz / rl;
-  const tx = -nz;
-  const tz = nx;
-  const ang = Math.atan2(z, x);
-  const hN = clamp01((y - BASE_Y) / HEIGHT);
-  let dx = 0;
-  let dy = 0;
-  let dz = 0;
+// Field helpers write into a shared scratch array to avoid per-particle allocations.
+// The math must stay in lockstep with the GLSL versions above.
+const OUT = [0, 0, 0];
 
+function exitField(style, x, y, z, t, seed) {
   if (style < 0.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU + t * 4.2;
     const rMul = 0.72 + 0.26 * Math.sin(ph);
     const tMul = 1.05 + 0.4 * Math.cos(ph * 1.3);
-    dx = nx * rMul + tx * tMul;
-    dz = nz * rMul + tz * tMul;
-    dy = (0.2 + 0.6 * frac(seed * 7.13)) * Math.sin(t * 2.6 + seed * TAU) + 0.25 + hN * 0.45;
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
+    OUT[0] = nx * rMul - nz * tMul;
+    OUT[1] = (0.2 + 0.6 * frac(seed * 7.13)) * Math.sin(t * 2.6 + seed * TAU) + 0.25 + hN * 0.45;
+    OUT[2] = nz * rMul + nx * tMul;
   } else if (style < 1.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const ang = Math.atan2(z, x);
     const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
     const shard = frac(seed * 5.71);
     const len = (0.7 + 1.1 * shard) * (0.55 + 0.45 * Math.sin(t * 3.1));
-    dx = Math.cos(qa) * len + nx * 0.5;
-    dz = Math.sin(qa) * len + nz * 0.5;
-    dy = (frac(seed * 3.37) - 0.5) * 1.2 + 0.12;
+    OUT[0] = Math.cos(qa) * len + nx * 0.5;
+    OUT[1] = (frac(seed * 3.37) - 0.5) * 1.2 + 0.12;
+    OUT[2] = Math.sin(qa) * len + nz * 0.5;
   } else if (style < 2.5) {
+    const ang = Math.atan2(z, x);
     const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
     const node = frac(seed * 11.0) >= 0.78 ? 1 : 0;
     const len = 0.8 + 0.9 * node;
-    dx = Math.cos(qa) * len;
-    dz = Math.sin(qa) * len;
-    dy = (frac(seed * 6.19) - 0.5) * 1.3 + 0.2;
+    OUT[0] = Math.cos(qa) * len;
+    OUT[1] = (frac(seed * 6.19) - 0.5) * 1.3 + 0.2;
+    OUT[2] = Math.sin(qa) * len;
   } else if (style < 3.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const rMul = 0.3 + 0.18 * Math.sin(ph + t * 5.0);
     const tMul = 0.25 * Math.cos(ph * 1.7);
-    dx = nx * rMul + tx * tMul;
-    dz = nz * rMul + tz * tMul;
-    dy = -1.25 - 0.6 * frac(seed * 9.7) + 0.22 * Math.sin(ph + t * 3.2);
+    OUT[0] = nx * rMul - nz * tMul;
+    OUT[1] = -1.25 - 0.6 * frac(seed * 9.7) + 0.22 * Math.sin(ph + t * 3.2);
+    OUT[2] = nz * rMul + nx * tMul;
   } else if (style < 4.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const tMul = 1.25 + 0.5 * Math.sin(ph + t * 3.4);
-    dx = tx * tMul + nx * 0.3;
-    dz = tz * tMul + nz * 0.3;
-    dy = 0.3 * Math.sin(ph * 1.4 + t * 5.0) + 0.12 * Math.sin(t * 2.2);
+    OUT[0] = -nz * tMul + nx * 0.3;
+    OUT[1] = 0.3 * Math.sin(ph * 1.4 + t * 5.0) + 0.12 * Math.sin(t * 2.2);
+    OUT[2] = nx * tMul + nz * 0.3;
   } else if (style < 5.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const rMul = 0.2 + 0.14 * Math.sin(ph + t * 4.0);
-    dx = nx * rMul - tx * 0.16;
-    dz = nz * rMul - tz * 0.16;
-    dy = -1.55 - 0.9 * frac(seed * 7.77);
+    OUT[0] = nx * rMul + nz * 0.16;
+    OUT[1] = -1.55 - 0.9 * frac(seed * 7.77);
+    OUT[2] = nz * rMul - nx * 0.16;
   } else {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const rMul = 0.5 + 0.2 * Math.sin(t * 3.0);
     const tMul = 0.4 * Math.sin(ph + t * 2.0);
-    dx = nx * rMul + tx * tMul;
-    dz = nz * rMul + tz * tMul;
-    dy = 0.75 + 0.4 * frac(seed * 5.31) + 0.2 * Math.sin(ph);
+    OUT[0] = nx * rMul - nz * tMul;
+    OUT[1] = 0.75 + 0.4 * frac(seed * 5.31) + 0.2 * Math.sin(ph);
+    OUT[2] = nz * rMul + nx * tMul;
   }
-  return [dx, dy, dz];
+  return OUT;
 }
 
 function enterField(style, x, y, z, t, seed) {
-  const rx = x + 0.0001;
-  const rz = z + 0.0001;
-  const rl = Math.hypot(rx, rz);
-  const nx = rx / rl;
-  const nz = rz / rl;
-  const tx = -nz;
-  const tz = nx;
-  const ang = Math.atan2(z, x);
-  let dx = 0;
-  let dy = 0;
-  let dz = 0;
-
   if (style < 0.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const tMul = 1.15 + 0.5 * Math.sin(ph + t * 3.8);
-    dx = tx * tMul - nx * 0.35;
-    dz = tz * tMul - nz * 0.35;
-    dy = 0.35 * Math.sin(ph * 1.3 + t * 3.2) + 0.2;
+    OUT[0] = -nz * tMul - nx * 0.35;
+    OUT[1] = 0.35 * Math.sin(ph * 1.3 + t * 3.2) + 0.2;
+    OUT[2] = nx * tMul - nz * 0.35;
   } else if (style < 1.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const ang = Math.atan2(z, x);
     const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
     const len = 0.7 + 0.7 * frac(seed * 8.33);
-    dx = Math.cos(qa) * len + nx * 0.45;
-    dz = Math.sin(qa) * len + nz * 0.45;
-    dy = (0.45 + 0.45 * Math.sin(t * 2.1)) * (frac(seed * 4.91) - 0.25);
+    OUT[0] = Math.cos(qa) * len + nx * 0.45;
+    OUT[1] = (0.45 + 0.45 * Math.sin(t * 2.1)) * (frac(seed * 4.91) - 0.25);
+    OUT[2] = Math.sin(qa) * len + nz * 0.45;
   } else if (style < 2.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const ang = Math.atan2(z, x);
     const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
     const len = 0.9 * (0.35 + 0.65 * Math.sin(t * 2.6));
-    dx = Math.cos(qa) * len - nx * 0.2;
-    dz = Math.sin(qa) * len - nz * 0.2;
-    dy = (frac(seed * 7.31) - 0.5) * 0.6 + 0.3;
+    OUT[0] = Math.cos(qa) * len - nx * 0.2;
+    OUT[1] = (frac(seed * 7.31) - 0.5) * 0.6 + 0.3;
+    OUT[2] = Math.sin(qa) * len - nz * 0.2;
   } else if (style < 3.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const tMul = 0.14 * Math.sin(ph + t * 2.2);
-    dx = nx * 0.18 + tx * tMul;
-    dz = nz * 0.18 + tz * tMul;
-    dy = 1.2 + 0.25 * Math.sin(ph);
+    OUT[0] = nx * 0.18 - nz * tMul;
+    OUT[1] = 1.2 + 0.25 * Math.sin(ph);
+    OUT[2] = nz * 0.18 + nx * tMul;
   } else if (style < 4.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
-    const tMul = 1.0 * Math.sin(ph + t * 4.2);
-    dx = tx * tMul;
-    dz = tz * tMul;
-    dy = 0.25 * Math.cos(ph * 1.2 + t * 4.0);
+    const tMul = Math.sin(ph + t * 4.2);
+    OUT[0] = -nz * tMul;
+    OUT[1] = 0.25 * Math.cos(ph * 1.2 + t * 4.0);
+    OUT[2] = nx * tMul;
   } else if (style < 5.5) {
-    dx = nx * 0.18;
-    dz = nz * 0.18;
-    dy = 1.45 + 0.45 * frac(seed * 6.77);
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    OUT[0] = nx * 0.18;
+    OUT[1] = 1.45 + 0.45 * frac(seed * 6.77);
+    OUT[2] = nz * 0.18;
   } else {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const ph = seed * TAU;
     const tMul = 0.2 * Math.sin(ph + t * 2.4);
-    dx = nx * 0.45 + tx * tMul;
-    dz = nz * 0.45 + tz * tMul;
-    dy = 0.5 + 0.2 * Math.sin(ph);
+    OUT[0] = nx * 0.45 - nz * tMul;
+    OUT[1] = 0.5 + 0.2 * Math.sin(ph);
+    OUT[2] = nz * 0.45 + nx * tMul;
   }
-  return [dx, dy, dz];
+  return OUT;
 }
 
 function idleField(style, x, y, z, time, seed) {
-  const rx = x + 0.0001;
-  const rz = z + 0.0001;
-  const rl = Math.hypot(rx, rz);
-  const nx = rx / rl;
-  const nz = rz / rl;
-  const tx = -nz;
-  const tz = nx;
-  const ang = Math.atan2(z, x);
-  const hN = clamp01((y - BASE_Y) / HEIGHT);
-  const edge = Math.min(1, Math.hypot(x, z) / 1.6);
-  let dx = 0;
-  let dy = 0;
-  let dz = 0;
-
   if (style < 0.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
     const ph = time * 0.5 + hN * 3.2 + seed * TAU;
     const tMul = Math.sin(ph) * 0.04 * (0.4 + hN * 0.8);
-    dx = tx * tMul;
-    dz = tz * tMul;
-    dy = Math.sin(time * 0.7 + seed * 12.0) * 0.018 * (0.4 + hN);
+    OUT[0] = -nz * tMul;
+    OUT[1] = Math.sin(time * 0.7 + seed * 12.0) * 0.018 * (0.4 + hN);
+    OUT[2] = nx * tMul;
   } else if (style < 1.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
     const glint = Math.pow(0.5 + 0.5 * Math.sin(time * 1.7 + seed * 25.0), 8);
-    dx = nx * glint * 0.03;
-    dz = nz * glint * 0.03;
-    dy = glint * 0.022 + Math.sin(time * 9.0 + seed * 40.0) * 0.004;
+    OUT[0] = nx * glint * 0.03;
+    OUT[1] = glint * 0.022 + Math.sin(time * 9.0 + seed * 40.0) * 0.004;
+    OUT[2] = nz * glint * 0.03;
   } else if (style < 2.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
     const wave = Math.sin(time * 2.0 + hN * 10.0 + seed * 3.0);
-    dy = wave * 0.025;
     const tMul = Math.sin(time * 1.6 + hN * 6.0 + seed * 2.0) * 0.016;
-    dx = tx * tMul;
-    dz = tz * tMul;
+    OUT[0] = -nz * tMul;
+    OUT[1] = wave * 0.025;
+    OUT[2] = nx * tMul;
   } else if (style < 3.5) {
+    const ang = Math.atan2(z, x);
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
+    const edge = Math.min(1, Math.sqrt(x * x + z * z) / 1.6);
     const swing = Math.sin(time * 0.9 + ang * 2.0 + hN * 2.0);
     const amt = 0.02 * (0.4 + edge);
-    dx = swing * amt;
-    dz = swing * 0.45 * amt;
-    dy = Math.abs(swing) * 0.008;
+    OUT[0] = swing * amt;
+    OUT[1] = Math.abs(swing) * 0.008;
+    OUT[2] = swing * 0.45 * amt;
   } else if (style < 4.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
     const ph = time * 1.4 - hN * 6.5 + seed * 0.9;
     const tMul = Math.sin(ph) * 0.035 * (0.5 + 0.5 * hN);
-    dx = tx * tMul;
-    dz = tz * tMul;
-    dy = Math.cos(ph) * 0.012;
+    OUT[0] = -nz * tMul;
+    OUT[1] = Math.cos(ph) * 0.012;
+    OUT[2] = nx * tMul;
   } else if (style < 5.5) {
+    const rx = x + 0.0001;
+    const rz = z + 0.0001;
+    const rl = Math.sqrt(rx * rx + rz * rz);
+    const nx = rx / rl;
+    const nz = rz / rl;
+    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
     const ph = time * 1.6 - hN * 9.0 + seed * 0.7;
-    dy = Math.sin(ph) * 0.028 - 0.014;
     const tMul = Math.sin(ph * 0.7) * 0.012;
-    dx = tx * tMul;
-    dz = tz * tMul;
+    OUT[0] = -nz * tMul;
+    OUT[1] = Math.sin(ph) * 0.028 - 0.014;
+    OUT[2] = nx * tMul;
   } else {
     const ph = time * 0.35 + seed * TAU;
-    dx = Math.sin(ph) * 0.035;
-    dz = Math.cos(ph * 0.8) * 0.028;
-    dy = Math.sin(ph * 0.6) * 0.03;
+    OUT[0] = Math.sin(ph) * 0.035;
+    OUT[1] = Math.sin(ph * 0.6) * 0.03;
+    OUT[2] = Math.cos(ph * 0.8) * 0.028;
   }
-  return [dx, dy, dz];
+  return OUT;
 }
 
 export class ParticleSystem {
@@ -741,6 +808,92 @@ export class ParticleSystem {
   }
 
   snapshotAsStart() {
+    const settled =
+      this.shared.uProgress.value >= 0.999999 &&
+      this.shared.uHoverStrength.value < 1e-3 &&
+      this.shared.uBurstStrength.value < 1e-3;
+    if (settled) this._snapshotSettled();
+    else this._snapshotFull();
+  }
+
+  // When a morph has settled (progress = 1) every particle's t is 1 and the
+  // exit/enter fields vanish (env = sin(pi) = 0), so the visible state is
+  // simply aEnd + idle. Copy that back into the start buffers directly.
+  _snapshotSettled() {
+    const { uIdleMix, uIdleStyle, uMotionScale, uTime } = this.shared;
+    const idleMix = uIdleMix.value;
+
+    this.attrs.start.array.set(this.attrs.end.array);
+    this.attrs.colorStart.array.set(this.attrs.colorEnd.array);
+    this.attrs.sizeStart.array.set(this.attrs.sizeEnd.array);
+    this.attrs.alphaStart.array.set(this.attrs.alphaEnd.array);
+
+    if (idleMix > 0.0001) {
+      const idleStyle = uIdleStyle.value;
+      const motion = uMotionScale.value;
+      const time = uTime.value;
+      const start = this.attrs.start.array;
+      const seeds = this.attrs.seed.array;
+      const tags = this.attrs.tag.array;
+
+      for (let i = 0; i < this.count; i++) {
+        const i3 = i * 3;
+        idleField(idleStyle, start[i3], start[i3 + 1], start[i3 + 2], time, seeds[i]);
+        const k = idleMix * motion * (tags[i] > 0.5 ? 0.3 : 1);
+        start[i3] += OUT[0] * k;
+        start[i3 + 1] += OUT[1] * k;
+        start[i3 + 2] += OUT[2] * k;
+      }
+    }
+
+    this.attrs.start.needsUpdate = true;
+    this.attrs.colorStart.needsUpdate = true;
+    this.attrs.sizeStart.needsUpdate = true;
+    this.attrs.alphaStart.needsUpdate = true;
+
+    if (import.meta.env.DEV) this._devCheckSettled();
+  }
+
+  _devCheckSettled() {
+    const { uProgress, uIdleMix, uIdleStyle, uMotionScale, uTime } = this.shared;
+    const span = MORPH_SPAN;
+    const start = this.attrs.start.array;
+    const end = this.attrs.end.array;
+    const seeds = this.attrs.seed.array;
+    const tags = this.attrs.tag.array;
+    const delays = this.attrs.delay.array;
+    const idleMix = uIdleMix.value;
+    let maxErr = 0;
+
+    for (let s = 0; s < 200; s++) {
+      const i = (s * 7919) % this.count;
+      const i3 = i * 3;
+      const rawT = Math.min(1, Math.max(0, (uProgress.value - delays[i] * (1 - span)) / span));
+      maxErr = Math.max(maxErr, 1 - rawT);
+
+      const starMask = tags[i] > 0.5 ? 0.3 : 1;
+      let fx = end[i3];
+      let fy = end[i3 + 1];
+      let fz = end[i3 + 2];
+      if (idleMix > 0.0001) {
+        idleField(uIdleStyle.value, fx, fy, fz, uTime.value, seeds[i]);
+        const k = idleMix * uMotionScale.value * starMask;
+        fx += OUT[0] * k;
+        fy += OUT[1] * k;
+        fz += OUT[2] * k;
+      }
+      maxErr = Math.max(
+        maxErr,
+        Math.abs(start[i3] - fx),
+        Math.abs(start[i3 + 1] - fy),
+        Math.abs(start[i3 + 2] - fz)
+      );
+    }
+
+    if (maxErr > 1e-4) console.error('snapshotSettled mismatch vs full formula:', maxErr);
+  }
+
+  _snapshotFull() {
     const {
       uProgress,
       uTime,
@@ -801,21 +954,27 @@ export class ParticleSystem {
       let z = sz + (ez - sz) * t;
 
       const seed = seeds[i];
-      const isStar = tags[i] > 0.5 ? 1 : 0;
-      const starMask = 1 - 0.7 * isStar;
+      const starMask = tags[i] > 0.5 ? 0.3 : 1;
       const env = Math.sin(t * PI);
 
-      const da = exitField(exitStyle, sx, sy, sz, t, seed);
-      const db = enterField(enterStyle, ex, ey, ez, t, seed);
-      x += (da[0] * (1 - t) + db[0] * t) * env * motion * starMask;
-      y += (da[1] * (1 - t) + db[1] * t) * env * motion * starMask;
-      z += (da[2] * (1 - t) + db[2] * t) * env * motion * starMask;
+      if (env > 1e-6) {
+        exitField(exitStyle, sx, sy, sz, t, seed);
+        const dax = OUT[0];
+        const day = OUT[1];
+        const daz = OUT[2];
+        enterField(enterStyle, ex, ey, ez, t, seed);
+        const k = env * motion * starMask;
+        x += (dax * (1 - t) + OUT[0] * t) * k;
+        y += (day * (1 - t) + OUT[1] * t) * k;
+        z += (daz * (1 - t) + OUT[2] * t) * k;
+      }
 
       if (idleMix > 0.0001) {
-        const idle = idleField(idleStyle, x, y, z, time, seed);
-        x += idle[0] * idleMix * motion * starMask;
-        y += idle[1] * idleMix * motion * starMask;
-        z += idle[2] * idleMix * motion * starMask;
+        idleField(idleStyle, x, y, z, time, seed);
+        const k = idleMix * motion * starMask;
+        x += OUT[0] * k;
+        y += OUT[1] * k;
+        z += OUT[2] * k;
       }
 
       if (hs > 0.001) {
