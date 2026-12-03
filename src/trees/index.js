@@ -15,16 +15,3 @@ export const BUILDERS = [
   buildStarlightCascade,
   buildSnowDream,
 ];
-
-export function buildTrees(count) {
-  return BUILDERS.map((build) => build(count));
-}
-
-export async function buildTreesProgressive(count) {
-  const trees = [];
-  for (const build of BUILDERS) {
-    await new Promise((resolve) => requestAnimationFrame(() => resolve()));
-    trees.push(build(count));
-  }
-  return trees;
-}

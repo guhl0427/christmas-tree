@@ -19,10 +19,11 @@ function linearAccent(hex) {
 }
 
 export class MorphController {
-  constructor({ particleSystem, trees, metas, reducedMotion = false }) {
+  constructor({ particleSystem, trees, metas, reducedMotion = false, ensureTree = null }) {
     this.ps = particleSystem;
     this.trees = trees;
     this.metas = metas;
+    this.ensureTree = ensureTree;
     this.index = 0;
     this.reduced = reducedMotion;
     this.active = null;
@@ -67,6 +68,8 @@ export class MorphController {
     const len = this.trees.length;
     const target = ((nextIndex % len) + len) % len;
     if (target === this.index) return false;
+    const targetTree = this.ensureTree ? this.ensureTree(target) : this.trees[target];
+    if (!targetTree) return false;
 
     const fromMeta = this.metas[this.index];
     const toMeta = this.metas[target];
@@ -75,7 +78,7 @@ export class MorphController {
     this.active = null;
 
     // freeze the current look under the old style before swapping uniforms
-    this.ps.beginMorph(this.trees[target], toMeta.style);
+    this.ps.beginMorph(targetTree, toMeta.style);
     this.ps.setTransition({
       exitStyle: fromMeta.style,
       enterStyle: toMeta.style,
