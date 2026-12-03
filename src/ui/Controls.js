@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { TREES } from '../config.js';
 
 const CHEVRON_LEFT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 5l7 7-7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -39,7 +40,7 @@ export class Controls {
           <div class="meta__count">
             <span class="meta__current js-current">01</span>
             <span>/</span>
-            <span>07</span>
+            <span>${String(TREES.length).padStart(2, '0')}</span>
           </div>
           <div class="meta__name">
             <div class="meta__zh js-zh"></div>
@@ -103,11 +104,7 @@ export class Controls {
 
   _revealNav() {
     this.ui.classList.add('nav-awake');
-    clearTimeout(this._navTimer);
-    this._navTimer = setTimeout(() => {
-      if (this._navPinned) return;
-      this.ui.classList.remove('nav-awake');
-    }, NAV_IDLE_MS);
+    this._scheduleNavHide();
   }
 
   _scheduleNavHide(delay = NAV_IDLE_MS) {
@@ -157,19 +154,5 @@ export class Controls {
 
     gsap.to(this.brand, { opacity: 1, y: 0, duration: 1.1, delay: 0.35, ease: 'power2.out' });
     gsap.to(this.meta, { opacity: 1, y: 0, duration: 1.1, delay: 0.5, ease: 'power2.out' });
-  }
-
-  showError(error) {
-    if (!this.boot) return;
-    this.boot.classList.remove('done');
-    const inner = this.boot.querySelector('.boot__inner');
-    if (inner) {
-      inner.innerHTML = `
-        <div class="boot__title">Christmas <em>Tree</em></div>
-        <div class="boot__line"></div>
-        <div class="boot__error">场景未能点亮。<br/>请确认浏览器已开启 WebGL，并尝试刷新页面。</div>
-      `;
-    }
-    console.error(error);
   }
 }
