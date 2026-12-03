@@ -58,6 +58,11 @@ export class SceneManager {
     this.loop = null;
     this.onResize = null;
 
+    this.width = window.innerWidth;
+    this.height = window.innerHeight;
+    this._resizeScheduled = false;
+    this._composerTimer = 0;
+
     this._handleResize = this.resize.bind(this);
     window.addEventListener('resize', this._handleResize);
 
@@ -74,18 +79,37 @@ export class SceneManager {
   }
 
   resize() {
+    if (this._resizeScheduled) return;
+    this._resizeScheduled = true;
+    requestAnimationFrame(() => {
+      this._resizeScheduled = false;
+      this._applyResize();
+    });
+  }
+
+  _applyResize() {
     const w = window.innerWidth;
     const h = window.innerHeight;
-    this.dpr = Math.min(window.devicePixelRatio || 1, this.quality.dprCap);
-    this.renderer.setPixelRatio(this.dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.quality.dprCap);
+    if (w === this.width && h === this.height && dpr === this.dpr) return;
+    this.width = w;
+    this.height = h;
+    this.dpr = dpr;
+
+    this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
-    this.composer.setPixelRatio(this.dpr);
-    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
     this.placeCamera();
     this.camera.updateProjectionMatrix();
-    this.onResize?.(this.dpr, this.dist);
+    this.onResize?.(dpr, this.dist);
+
+    // Render target reallocation is the expensive part; defer it until the
+    // viewport has stopped changing (e.g. mobile address bar collapse).
+    clearTimeout(this._composerTimer);
+    this._composerTimer = setTimeout(() => {
+      this.composer.setPixelRatio(this.dpr);
+      this.composer.setSize(window.innerWidth, window.innerHeight);
+    }, 150);
   }
 
   setLoop(fn) {
