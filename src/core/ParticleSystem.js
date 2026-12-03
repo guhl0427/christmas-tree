@@ -781,7 +781,6 @@ export class ParticleSystem {
 
   _buildOrder(tree) {
     const count = this.count;
-    const tags = this.attrs.tag.array;
     const start = this.attrs.start.array;
     const order = new Uint32Array(count);
 
