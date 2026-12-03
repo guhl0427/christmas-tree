@@ -92,6 +92,7 @@ function init() {
       ps?.setPixelRatio(dpr);
       if (ps) ps.setSizeScale((dist / 9.4) * (quality.mobile ? 1.04 : 1));
       bg.setPixelRatio(dpr);
+      interaction?.invalidate();
     };
 
     sceneMgr.setLoop((dt, time) => {

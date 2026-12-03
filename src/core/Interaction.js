@@ -20,6 +20,7 @@ export class Interaction {
     this.camDir = new THREE.Vector3();
     this.hit = new THREE.Vector3();
     this.local = new THREE.Vector3();
+    this.rect = null;
 
     this.dragging = false;
     this.hovering = false;
@@ -39,6 +40,17 @@ export class Interaction {
     this.lastTapY = 0;
 
     this._bind();
+    this.invalidate();
+  }
+
+  // Cached on construction and refreshed by the scene on resize; the canvas is
+  // fixed and full-screen, so per-event getBoundingClientRect would only ever
+  // force redundant layout reads.
+  invalidate() {
+    const r = this.dom.getBoundingClientRect();
+    this.rect = { left: r.left, top: r.top, width: r.width, height: r.height };
+    this.camera.getWorldDirection(this.camDir);
+    this.plane.setFromNormalAndCoplanarPoint(this.camDir, this.planePoint);
   }
 
   _bind() {
@@ -72,6 +84,7 @@ export class Interaction {
 
   pointerDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    this.invalidate();
     this.dragging = true;
     this.pointerId = e.pointerId;
     this.lastX = e.clientX;
@@ -111,11 +124,6 @@ export class Interaction {
     if (!this.hovering) return;
     this.lastMouseX = e.clientX;
     this.lastMouseY = e.clientY;
-    const local = this.computeLocal(e.clientX, e.clientY);
-    if (local) {
-      this.ps.setHoverPoint(local);
-      this.ps.setHoverTarget(1);
-    }
   }
 
   pointerUp(e) {
@@ -149,14 +157,12 @@ export class Interaction {
   }
 
   computeLocal(clientX, clientY) {
-    const rect = this.dom.getBoundingClientRect();
+    const rect = this.rect;
     this.ndc.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
       -((clientY - rect.top) / rect.height) * 2 + 1
     );
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    this.camera.getWorldDirection(this.camDir);
-    this.plane.setFromNormalAndCoplanarPoint(this.camDir, this.planePoint);
     const hit = this.raycaster.ray.intersectPlane(this.plane, this.hit);
     if (!hit) return null;
     this.treeGroup.updateWorldMatrix(true, false);
@@ -175,7 +181,10 @@ export class Interaction {
 
     if (this.hovering && !this.dragging) {
       const local = this.computeLocal(this.lastMouseX, this.lastMouseY);
-      if (local) this.ps.setHoverPoint(local);
+      if (local) {
+        this.ps.setHoverPoint(local);
+        this.ps.setHoverTarget(1);
+      }
     }
   }
 }
