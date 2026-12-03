@@ -62,6 +62,7 @@ export class SceneManager {
     this.height = window.innerHeight;
     this._resizeScheduled = false;
     this._composerTimer = 0;
+    this._composerSized = this.width > 0 && this.height > 0;
 
     this._handleResize = this.resize.bind(this);
     window.addEventListener('resize', this._handleResize);
@@ -105,6 +106,16 @@ export class SceneManager {
 
     // Render target reallocation is the expensive part; defer it until the
     // viewport has stopped changing (e.g. mobile address bar collapse).
+    // The first valid size must apply immediately, though: a zero-sized
+    // composer renders nothing and spams GL framebuffer warnings.
+    const firstValid = !this._composerSized && w > 0 && h > 0;
+    if (firstValid) {
+      this._composerSized = true;
+      this.composer.setPixelRatio(dpr);
+      this.composer.setSize(w, h);
+      return;
+    }
+
     clearTimeout(this._composerTimer);
     this._composerTimer = setTimeout(() => {
       this.composer.setPixelRatio(this.dpr);
