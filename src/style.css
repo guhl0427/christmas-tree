@@ -277,14 +277,6 @@ body {
   background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
 }
 
-.meta__hint {
-  margin-top: 4px;
-  font-size: 11px;
-  letter-spacing: 0.22em;
-  color: rgba(210, 214, 235, 0.56);
-  white-space: nowrap;
-}
-
 /* ————— quality ————— */
 
 .quality {
@@ -465,18 +457,12 @@ body {
     text-indent: 0.3em;
   }
 
-  .meta__hint {
-    font-size: 10px;
-    letter-spacing: 0.18em;
-  }
-
   .meta__rule {
     width: 96px;
   }
 }
 
 @media (max-width: 560px) {
-  .meta__hint,
   .meta__rule {
     display: none;
   }
@@ -487,7 +473,6 @@ body {
 }
 
 @media (max-height: 560px) {
-  .meta__hint,
   .meta__rule {
     display: none;
   }

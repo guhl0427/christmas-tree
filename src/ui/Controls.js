@@ -49,7 +49,6 @@ export class Controls {
             <div class="meta__en js-en"></div>
           </div>
           <div class="meta__rule" aria-hidden="true"></div>
-          <div class="meta__hint">拖拽旋转 · 双击绽放 · ← → 切换</div>
         </div>
         <div class="quality" role="group" aria-label="画质">
           <span class="quality__label">画质</span>
