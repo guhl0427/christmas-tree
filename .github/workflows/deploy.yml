@@ -9,43 +9,16 @@ permissions:
   contents: read
 
 jobs:
-  # Deploy re-runs the same checks as CI so a direct push to main
-  # can never skip the quality gate before publishing.
-  verify:
-    name: Lint & format
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run format:check
-
-  build:
-    name: Build
-    needs: verify
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - name: Upload Pages artifact
-        if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
+  # Reuse CI so a direct push to main cannot skip the gate.
+  verify-build:
+    uses: ./.github/workflows/ci.yml
+    with:
+      publish: ${{ github.ref == 'refs/heads/main' }}
 
   deploy:
     name: Deploy to GitHub Pages
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: verify-build
     runs-on: ubuntu-latest
     permissions:
       pages: write
