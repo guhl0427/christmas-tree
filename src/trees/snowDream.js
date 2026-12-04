@@ -1,7 +1,7 @@
 import {
   add,
   addAura,
-  addStar,
+  addCrescent,
   createRaw,
   finalize,
   palette,
@@ -162,9 +162,8 @@ export function buildSnowDream(count) {
     alpha: [0.03, 0.14],
   });
 
-  addStar(raw, {
+  addCrescent(raw, {
     y: TREE_TOP + 0.3,
-    radius: 0.32,
     colors: palette('#ffe0a6', '#fff7e8', '#ffffff'),
     count: STAR_COUNT,
   });

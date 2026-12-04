@@ -1,7 +1,7 @@
 import {
   add,
   addAura,
-  addStar,
+  addComet,
   createRaw,
   finalize,
   palette,
@@ -127,7 +127,7 @@ export function buildStarlightCascade(count) {
     alpha: [0.03, 0.14],
   });
 
-  addStar(raw, {
+  addComet(raw, {
     y: TREE_TOP + 0.3,
     colors: palette('#eaf2ff', '#ffffff', '#fff4d6'),
     count: STAR_COUNT,

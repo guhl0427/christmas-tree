@@ -1,7 +1,7 @@
 import {
   add,
   addAura,
-  addStar,
+  addBow,
   createRaw,
   finalize,
   palette,
@@ -137,7 +137,7 @@ export function buildRibbonWaltz(count) {
     alpha: [0.03, 0.13],
   });
 
-  addStar(raw, {
+  addBow(raw, {
     y: TREE_TOP + 0.3,
     colors: palette('#ffe0b0', '#fff8ee', '#ffffff'),
     count: STAR_COUNT,

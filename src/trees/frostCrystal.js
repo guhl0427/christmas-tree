@@ -1,7 +1,7 @@
 import {
   add,
   addAura,
-  addStar,
+  addSnowflake,
   addSphereCluster,
   createRaw,
   finalize,
@@ -262,7 +262,7 @@ export function buildFrostCrystal(count) {
     alpha: [0.04, 0.18],
   });
 
-  addStar(raw, {
+  addSnowflake(raw, {
     y: TREE_TOP + 0.3,
     radius: 0.38,
     colors: palette('#cfeaff', '#ffffff', '#ffffff'),

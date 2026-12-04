@@ -1,7 +1,7 @@
 import {
   add,
   addAura,
-  addStar,
+  addGem,
   createRaw,
   finalize,
   palette,
@@ -143,7 +143,7 @@ export function buildPrismLattice(count) {
     alpha: [0.03, 0.14],
   });
 
-  addStar(raw, {
+  addGem(raw, {
     y: TREE_TOP + 0.3,
     colors: palette('#e3c37f', '#fff6e6', '#ffffff'),
     count: STAR_COUNT,

@@ -182,6 +182,9 @@ export function buildClassicPine(count) {
 
   addStar(raw, {
     y: TREE_TOP + 0.3,
+    radius: 0.4,
+    points: 8,
+    inner: 0.52,
     colors: palette('#ffcf7a', '#fff7e2', '#ffffff'),
     count: STAR_COUNT,
   });
