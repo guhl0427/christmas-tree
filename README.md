@@ -118,7 +118,7 @@ christmas/
 
 `npm run build` 输出纯静态文件到 `dist/`，可直接部署到任意静态托管（无需 SPA 路由回退）。`vite.config.js` 使用相对 `base`，因此构建产物在域名根路径和子路径（如 GitHub Pages 项目页）下都可直接使用。
 
-推送到 `main` 或发起 PR 时，GitHub Actions（`.github/workflows/ci-cd.yml`）会依次执行 ESLint、Prettier 校验与构建；`main` 上通过校验的构建会自动发布到 [GitHub Pages](https://guhl0427.github.io/christmas-tree/)。
+GitHub Actions 拆分为两个工作流：`ci.yml` 在 PR 上执行 ESLint、Prettier 校验与构建，不触及任何部署权限；`deploy.yml` 只在 `main` 收到推送时运行（也可从 `main` 手动触发），自身重新执行校验与构建，全部通过后才发布到 [GitHub Pages](https://guhl0427.github.io/christmas-tree/)。
 
 如果使用 Qoder Sites 发布，项目根目录会自动生成 `.Christmas Tree.qoder.site` 本地发布绑定（包含项目、发布与快照信息，与账号和环境相关）。该文件已通过 `.gitignore` 中的 `*.qoder.site` 排除，不进入 Git 仓库。
 
