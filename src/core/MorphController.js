@@ -13,11 +13,16 @@ const STYLE_EASE = [
 ];
 
 // Hand-offs whose rhythm belongs to the pair rather than to either tree alone.
+// `spread` widens the stagger so the motion fills the whole timeline instead of
+// finishing around two thirds of the way through.
 const PAIR_TUNING = {
   '6>0': { duration: 3.0, ease: 'power2.inOut' },
   // the shell spreads the stardust thin, so it keeps more of its light
   '0>1': { duration: 2.7, ease: 'sine.inOut', dip: 0.84 },
   '1>2': { duration: 2.3, ease: 'power3.inOut' },
+  '6>5': { duration: 3.4, ease: 'sine.inOut', spread: 0.85 },
+  '3>2': { duration: 3.2, ease: 'sine.inOut', spread: 0.85 },
+  '2>1': { duration: 3.0, ease: 'sine.inOut', spread: 0.85 },
 };
 
 // The intro cloud has no tree of its own, so it always leaves through the
@@ -103,7 +108,7 @@ export class MorphController {
     this.active = null;
 
     // freeze the current look under the old style before swapping uniforms
-    this.ps.beginMorph(targetTree, toMeta.style);
+    this.ps.beginMorph(targetTree, toMeta.style, pair?.spread);
     this.ps.setTransition({
       exitStyle: fromMeta.style,
       enterStyle: toMeta.style,

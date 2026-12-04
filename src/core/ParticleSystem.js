@@ -1019,11 +1019,11 @@ export class ParticleSystem {
     this.attrs.alphaStart.needsUpdate = true;
   }
 
-  beginMorph(tree, enterStyle) {
+  beginMorph(tree, enterStyle, spread = 0.5) {
     this.snapshotAsStart();
     const order = this._buildOrder(tree);
     this._writeEnd(tree, order);
-    this.randomizeDelays(tree, enterStyle);
+    this.randomizeDelays(tree, enterStyle, spread);
     this.shared.uProgress.value = 0;
   }
 
