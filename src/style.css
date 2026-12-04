@@ -333,6 +333,11 @@ body {
   outline-offset: 3px;
 }
 
+/* Hidden for now: the tiers look too alike to be worth a control. */
+.quality {
+  display: none;
+}
+
 /* ————— boot ————— */
 
 #boot {
