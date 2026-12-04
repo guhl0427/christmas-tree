@@ -12,6 +12,18 @@ const STYLE_EASE = [
   'sine.inOut',
 ];
 
+// Hand-offs whose rhythm belongs to the pair rather than to either tree alone.
+const PAIR_TUNING = {
+  '6>0': { duration: 3.0, ease: 'power2.inOut' },
+  // the shell spreads the stardust thin, so it keeps more of its light
+  '0>1': { duration: 2.7, ease: 'sine.inOut', dip: 0.84 },
+  '1>2': { duration: 2.3, ease: 'power3.inOut' },
+};
+
+// The intro cloud has no tree of its own, so it always leaves through the
+// thread field and arrives through the target tree's own field.
+const INTRO_EXIT_STYLE = 6;
+
 const scratchColor = new THREE.Color();
 function linearAccent(hex) {
   scratchColor.set(hex).convertSRGBToLinear();
@@ -36,7 +48,7 @@ export class MorphController {
     const meta = this.metas[index];
     this.ps.prepareIntro(cloud, this.trees[index], meta.style);
     this.ps.setTransition({
-      exitStyle: meta.style,
+      exitStyle: INTRO_EXIT_STYLE,
       enterStyle: meta.style,
       idleStyle: meta.style,
       tintA: linearAccent(meta.accent),
@@ -85,6 +97,7 @@ export class MorphController {
 
     const fromMeta = this.metas[this.index];
     const toMeta = this.metas[target];
+    const pair = PAIR_TUNING[`${fromMeta.style}>${toMeta.style}`];
     this.index = target;
     this.active?.kill();
     this.active = null;
@@ -108,8 +121,8 @@ export class MorphController {
 
     const duration = this.reduced
       ? 1.15
-      : (STYLE_DURATION[fromMeta.style] + STYLE_DURATION[toMeta.style]) * 0.5;
-    const ease = this.reduced ? 'power2.inOut' : STYLE_EASE[toMeta.style];
+      : (pair?.duration ?? (STYLE_DURATION[fromMeta.style] + STYLE_DURATION[toMeta.style]) * 0.5);
+    const ease = this.reduced ? 'power2.inOut' : (pair?.ease ?? STYLE_EASE[toMeta.style]);
 
     this.active = gsap.timeline({
       onComplete: () => {
@@ -126,7 +139,11 @@ export class MorphController {
       { value: 1, duration: duration * 0.34, ease: 'power2.out' },
       duration * 0.66,
     );
-    this.active.to(brightness, { value: 0.66, duration: duration * 0.32, ease: 'power2.in' }, 0);
+    this.active.to(
+      brightness,
+      { value: pair?.dip ?? 0.66, duration: duration * 0.32, ease: 'power2.in' },
+      0,
+    );
     this.active.to(
       brightness,
       { value: 1, duration: duration * 0.38, ease: 'power2.out' },

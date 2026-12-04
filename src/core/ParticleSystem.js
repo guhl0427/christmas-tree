@@ -5,11 +5,23 @@ import { MORPH_SPAN, STAR_COUNT, TREE_BASE, TREE_HEIGHT } from '../trees/helpers
 const GROUND_Y = -2.05;
 const BASE_Y = TREE_BASE;
 const HEIGHT = TREE_HEIGHT;
+const MID_Y = BASE_Y + HEIGHT * 0.5;
 const PI = Math.PI;
 const TAU = Math.PI * 2;
-const ANGLE_6 = PI / 3;
 const ANGLE_4 = PI / 2;
 const QUARTER = PI / 4;
+
+// Shared choreography constants; the GLSL and JS field versions must agree.
+const ELLIPSOID = [1.9, 2.2, 1.9];
+const SHELL_KEEP = 0.9;
+const SHELL_JITTER = 0.1;
+const TIERS = 6;
+const TWIST = 1.35;
+const RING_RADIUS = 1.6;
+const TIER_KEEP = 0.82;
+const TIER_JITTER = 0.12;
+const THREAD_PULL = 0.7;
+const THREAD_JITTER = 0.2;
 
 const frac = (v) => v - Math.floor(v);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -53,6 +65,39 @@ const vertexShader = /* glsl */ `
   const float PI = 3.14159265359;
   const float BASE_Y = ${BASE_Y.toFixed(2)};
   const float HEIGHT = ${HEIGHT.toFixed(2)};
+  const float MID_Y = ${(BASE_Y + HEIGHT * 0.5).toFixed(2)};
+  const vec3 ELLIPSOID = vec3(${ELLIPSOID.map((v) => v.toFixed(2)).join(', ')});
+  const float TWIST = ${TWIST.toFixed(2)};
+  const float TIERS = ${TIERS.toFixed(1)};
+  const float RING_RADIUS = ${RING_RADIUS.toFixed(2)};
+
+  // Pull a point onto the surface of the shared ellipsoid shell.
+  vec3 shellOf(vec3 p, float seed) {
+    vec3 q = p - vec3(0.0, MID_Y, 0.0);
+    vec3 u = normalize(q / ELLIPSOID + vec3(0.0001));
+    vec3 target = vec3(u.x * ELLIPSOID.x, MID_Y + u.y * ELLIPSOID.y, u.z * ELLIPSOID.z);
+    return (target - p) * (${SHELL_KEEP.toFixed(2)} + ${SHELL_JITTER.toFixed(2)} * fract(seed * 5.3));
+  }
+
+  // Gather the tree into stacked rings that counter-rotate around the trunk.
+  vec3 tiersOf(vec3 p, float seed) {
+    float hN = clamp((p.y - BASE_Y) / HEIGHT, 0.0, 1.0);
+    float tier = floor(hN * TIERS);
+    float centre = (tier + 0.5) / TIERS;
+    float a = TWIST * (mod(tier, 2.0) < 0.5 ? -1.0 : 1.0);
+    float c = cos(a);
+    float s = sin(a);
+    vec2 ring = vec2(p.x * c - p.z * s, p.x * s + p.z * c);
+    ring *= (RING_RADIUS * (1.0 - centre)) / max(length(p.xz), 0.0001);
+    vec3 target = vec3(ring.x, BASE_Y + centre * HEIGHT, ring.y);
+    return (target - p) * (${TIER_KEEP.toFixed(2)} + ${TIER_JITTER.toFixed(2)} * fract(seed * 5.3));
+  }
+
+  // Draw a point toward the trunk axis, leaving a thin column of light.
+  vec3 threadOf(vec3 p, float t, float seed) {
+    return vec3(-p.x, 0.04 * sin(seed * 6.2831853 + t * 2.6), -p.z)
+      * (${THREAD_PULL.toFixed(2)} + ${THREAD_JITTER.toFixed(2)} * fract(seed * 4.7));
+  }
 
   vec2 radialOf(vec3 p) {
     return normalize(p.xz + vec2(0.0001));
@@ -62,21 +107,14 @@ const vertexShader = /* glsl */ `
     vec2 radial = radialOf(p);
     vec2 tang = vec2(-radial.y, radial.x);
     float ang = atan(p.z, p.x);
-    float hN = clamp((p.y - BASE_Y) / HEIGHT, 0.0, 1.0);
     vec3 d = vec3(0.0);
 
     if (style < 0.5) {
-      // golden spiral: unwind into a rising whirl
-      float ph = seed * 6.2831853 + t * 4.2;
-      d.xz = radial * (0.72 + 0.26 * sin(ph)) + tang * (1.05 + 0.4 * cos(ph * 1.3));
-      d.y = (0.2 + 0.6 * fract(seed * 7.13)) * sin(t * 2.6 + seed * 6.2831853) + 0.25 + hN * 0.45;
+      // golden spiral: exhale into a floating shell
+      d = shellOf(p, seed);
     } else if (style < 1.5) {
-      // frost crystal: shatter along six faceted rays
-      float qa = floor(ang / 1.0471976 + 0.5) * 1.0471976;
-      vec2 qd = vec2(cos(qa), sin(qa));
-      float shard = fract(seed * 5.71);
-      d.xz = qd * (0.7 + 1.1 * shard) * (0.55 + 0.45 * sin(t * 3.1)) + radial * 0.5;
-      d.y = (fract(seed * 3.37) - 0.5) * 1.2 + 0.12;
+      // frost crystal: stack into counter-rotating rings
+      d = tiersOf(p, seed);
     } else if (style < 2.5) {
       // prism lattice: snap apart along four straight corner lines
       float qa = floor(ang / 1.5707963) * 1.5707963 + 0.7853982;
@@ -100,10 +138,8 @@ const vertexShader = /* glsl */ `
       d.xz = radial * (0.2 + 0.14 * sin(ph + t * 4.0)) - tang * 0.16;
       d.y = -1.55 - 0.9 * fract(seed * 7.77);
     } else {
-      // snow dream: puff upward into drifting flakes
-      float ph = seed * 6.2831853;
-      d.xz = radial * (0.5 + 0.2 * sin(t * 3.0)) + tang * 0.4 * sin(ph + t * 2.0);
-      d.y = 0.75 + 0.4 * fract(seed * 5.31) + 0.2 * sin(ph);
+      // snow dream: draw the flakes into a single thread of light
+      d = threadOf(p, t, seed);
     }
     return d;
   }
@@ -111,26 +147,17 @@ const vertexShader = /* glsl */ `
   vec3 enterField(float style, vec3 p, float t, float seed) {
     vec2 radial = radialOf(p);
     vec2 tang = vec2(-radial.y, radial.x);
-    float ang = atan(p.z, p.x);
     vec3 d = vec3(0.0);
 
     if (style < 0.5) {
-      // golden spiral: wind inward along the coil
-      float ph = seed * 6.2831853;
-      d.xz = tang * (1.15 + 0.5 * sin(ph + t * 3.8)) - radial * 0.35;
-      d.y = 0.35 * sin(ph * 1.3 + t * 3.2) + 0.2;
+      // golden spiral: wind out of the thread
+      d = threadOf(p, t, seed);
     } else if (style < 1.5) {
-      // frost crystal: fly in on faceted rays
-      float qa = floor(ang / 1.0471976 + 0.5) * 1.0471976;
-      vec2 qd = vec2(cos(qa), sin(qa));
-      d.xz = qd * (0.7 + 0.7 * fract(seed * 8.33)) + radial * 0.45;
-      d.y = (0.45 + 0.45 * sin(t * 2.1)) * (fract(seed * 4.91) - 0.25);
+      // frost crystal: condense out of the shell
+      d = shellOf(p, seed);
     } else if (style < 2.5) {
-      // prism lattice: click together along the frame
-      float qa = floor(ang / 1.5707963) * 1.5707963 + 0.7853982;
-      vec2 qd = vec2(cos(qa), sin(qa));
-      d.xz = qd * 0.9 * (0.35 + 0.65 * sin(t * 2.6)) - radial * 0.2;
-      d.y = (fract(seed * 7.31) - 0.5) * 0.6 + 0.3;
+      // prism lattice: unstack the rings into the frame
+      d = tiersOf(p, seed);
     } else if (style < 3.5) {
       // classic pine: settle down from above
       float ph = seed * 6.2831853;
@@ -305,33 +332,47 @@ function smoothstepInverted(x, edge0, edge1) {
 // The math must stay in lockstep with the GLSL versions above.
 const OUT = [0, 0, 0];
 
+function shellOf(x, y, z, seed) {
+  const qx = x / ELLIPSOID[0] + 0.0001;
+  const qy = (y - MID_Y) / ELLIPSOID[1] + 0.0001;
+  const qz = z / ELLIPSOID[2] + 0.0001;
+  const len = Math.sqrt(qx * qx + qy * qy + qz * qz);
+  const k = SHELL_KEEP + SHELL_JITTER * frac(seed * 5.3);
+  OUT[0] = ((qx / len) * ELLIPSOID[0] - x) * k;
+  OUT[1] = (MID_Y + (qy / len) * ELLIPSOID[1] - y) * k;
+  OUT[2] = ((qz / len) * ELLIPSOID[2] - z) * k;
+  return OUT;
+}
+
+function tiersOf(x, y, z, seed) {
+  const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
+  const tier = Math.floor(hN * TIERS);
+  const centre = (tier + 0.5) / TIERS;
+  const a = TWIST * (tier % 2 < 0.5 ? -1 : 1);
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  const r = Math.max(Math.hypot(x, z), 0.0001);
+  const k = (RING_RADIUS * (1 - centre)) / r;
+  const k2 = TIER_KEEP + TIER_JITTER * frac(seed * 5.3);
+  OUT[0] = ((x * c - z * s) * k - x) * k2;
+  OUT[1] = (BASE_Y + centre * HEIGHT - y) * k2;
+  OUT[2] = ((x * s + z * c) * k - z) * k2;
+  return OUT;
+}
+
+function threadOf(x, z, t, seed) {
+  const k = THREAD_PULL + THREAD_JITTER * frac(seed * 4.7);
+  OUT[0] = -x * k;
+  OUT[1] = 0.04 * Math.sin(seed * TAU + t * 2.6) * k;
+  OUT[2] = -z * k;
+  return OUT;
+}
+
 function exitField(style, x, y, z, t, seed) {
   if (style < 0.5) {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ph = seed * TAU + t * 4.2;
-    const rMul = 0.72 + 0.26 * Math.sin(ph);
-    const tMul = 1.05 + 0.4 * Math.cos(ph * 1.3);
-    const hN = Math.min(1, Math.max(0, (y - BASE_Y) / HEIGHT));
-    OUT[0] = nx * rMul - nz * tMul;
-    OUT[1] = (0.2 + 0.6 * frac(seed * 7.13)) * Math.sin(t * 2.6 + seed * TAU) + 0.25 + hN * 0.45;
-    OUT[2] = nz * rMul + nx * tMul;
+    shellOf(x, y, z, seed);
   } else if (style < 1.5) {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ang = Math.atan2(z, x);
-    const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
-    const shard = frac(seed * 5.71);
-    const len = (0.7 + 1.1 * shard) * (0.55 + 0.45 * Math.sin(t * 3.1));
-    OUT[0] = Math.cos(qa) * len + nx * 0.5;
-    OUT[1] = (frac(seed * 3.37) - 0.5) * 1.2 + 0.12;
-    OUT[2] = Math.sin(qa) * len + nz * 0.5;
+    tiersOf(x, y, z, seed);
   } else if (style < 2.5) {
     const ang = Math.atan2(z, x);
     const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
@@ -375,57 +416,18 @@ function exitField(style, x, y, z, t, seed) {
     OUT[1] = -1.55 - 0.9 * frac(seed * 7.77);
     OUT[2] = nz * rMul - nx * 0.16;
   } else {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ph = seed * TAU;
-    const rMul = 0.5 + 0.2 * Math.sin(t * 3.0);
-    const tMul = 0.4 * Math.sin(ph + t * 2.0);
-    OUT[0] = nx * rMul - nz * tMul;
-    OUT[1] = 0.75 + 0.4 * frac(seed * 5.31) + 0.2 * Math.sin(ph);
-    OUT[2] = nz * rMul + nx * tMul;
+    threadOf(x, z, t, seed);
   }
   return OUT;
 }
 
 function enterField(style, x, y, z, t, seed) {
   if (style < 0.5) {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ph = seed * TAU;
-    const tMul = 1.15 + 0.5 * Math.sin(ph + t * 3.8);
-    OUT[0] = -nz * tMul - nx * 0.35;
-    OUT[1] = 0.35 * Math.sin(ph * 1.3 + t * 3.2) + 0.2;
-    OUT[2] = nx * tMul - nz * 0.35;
+    threadOf(x, z, t, seed);
   } else if (style < 1.5) {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ang = Math.atan2(z, x);
-    const qa = Math.floor(ang / ANGLE_6 + 0.5) * ANGLE_6;
-    const len = 0.7 + 0.7 * frac(seed * 8.33);
-    OUT[0] = Math.cos(qa) * len + nx * 0.45;
-    OUT[1] = (0.45 + 0.45 * Math.sin(t * 2.1)) * (frac(seed * 4.91) - 0.25);
-    OUT[2] = Math.sin(qa) * len + nz * 0.45;
+    shellOf(x, y, z, seed);
   } else if (style < 2.5) {
-    const rx = x + 0.0001;
-    const rz = z + 0.0001;
-    const rl = Math.sqrt(rx * rx + rz * rz);
-    const nx = rx / rl;
-    const nz = rz / rl;
-    const ang = Math.atan2(z, x);
-    const qa = Math.floor(ang / ANGLE_4) * ANGLE_4 + QUARTER;
-    const len = 0.9 * (0.35 + 0.65 * Math.sin(t * 2.6));
-    OUT[0] = Math.cos(qa) * len - nx * 0.2;
-    OUT[1] = (frac(seed * 7.31) - 0.5) * 0.6 + 0.3;
-    OUT[2] = Math.sin(qa) * len - nz * 0.2;
+    tiersOf(x, y, z, seed);
   } else if (style < 3.5) {
     const rx = x + 0.0001;
     const rz = z + 0.0001;
@@ -731,12 +733,16 @@ export class ParticleSystem {
       let base = Math.random() * 0.85;
       if (pos) {
         const i3 = i * 3;
-        if (style === 0 || style === 4) {
+        if (style === 4) {
           const a = (Math.atan2(pos[i3 + 2], pos[i3]) + PI) / TAU;
           base = 0.12 + a * 0.66;
         } else if (style === 1) {
+          // the shell only reads as an orb while the rim and the core swell together
           const r = Math.min(1, Math.hypot(pos[i3], pos[i3 + 2]) / 1.6);
-          base = 0.12 + (1 - r) * 0.6;
+          base = 0.12 + (1 - r) * 0.25;
+        } else if (style === 0) {
+          // the thread has to gather the whole tree at once, so keep it nearly in phase
+          base = 0.1 + Math.random() * 0.5;
         } else if (style === 2 || style === 3) {
           const hN = clamp01((pos[i3 + 1] - BASE_Y) / HEIGHT);
           base = 0.1 + hN * 0.7;
