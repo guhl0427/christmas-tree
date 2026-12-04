@@ -22,4 +22,3 @@ export const BUILDERS = TREES.map(({ id }) => {
   if (!build) throw new Error(`No tree builder registered for id "${id}"`);
   return build;
 });
-
