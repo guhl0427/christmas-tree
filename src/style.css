@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=JetBrains+Mono:wght@400;500&display=swap');
 
 :root {
   --bg: #04050c;
@@ -11,6 +11,7 @@
   --serif: 'Cormorant Garamond', 'Times New Roman', serif;
   --sans:
     'Avenir Next', 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
 }
 
 * {
@@ -284,6 +285,62 @@ body {
   white-space: nowrap;
 }
 
+/* ————— quality ————— */
+
+.quality {
+  position: absolute;
+  right: clamp(22px, 4.4vw, 56px);
+  bottom: clamp(20px, 4vh, 36px);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--faint);
+  opacity: 0;
+  pointer-events: auto;
+}
+
+.quality__label {
+  margin-right: 10px;
+  font-family: var(--sans);
+  letter-spacing: 0.3em;
+}
+
+.quality__btn {
+  padding: 7px 9px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease;
+}
+
+.quality__btn:first-of-type {
+  border-left: 0;
+}
+
+.quality__btn:hover,
+.quality__btn:focus-visible {
+  color: var(--ink);
+}
+
+.quality__btn[aria-pressed='true'] {
+  color: var(--accent);
+  border-left-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.quality__btn:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 3px;
+}
+
 /* ————— boot ————— */
 
 #boot {
@@ -421,6 +478,10 @@ body {
 @media (max-width: 560px) {
   .meta__hint,
   .meta__rule {
+    display: none;
+  }
+
+  .quality__label {
     display: none;
   }
 }

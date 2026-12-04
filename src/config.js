@@ -50,6 +50,16 @@ export const TREES = [
   },
 ];
 
+export const QUALITY_LEVELS = {
+  high: { count: 32000, dprCap: 1.75, snowCount: 1500, starCount: 760, moteCount: 150 },
+  medium: { count: 13000, dprCap: 1.5, snowCount: 750, starCount: 420, moteCount: 70 },
+  low: { count: 9000, dprCap: 1, snowCount: 450, starCount: 300, moteCount: 45 },
+};
+
+export const QUALITY_ORDER = ['high', 'medium', 'low'];
+
+const QUALITY_KEY = 'noel.quality';
+
 export function detectQuality() {
   const coarse = window.matchMedia('(pointer: coarse)').matches;
   const narrow = window.innerWidth < 760;
@@ -57,19 +67,23 @@ export function detectQuality() {
   const cores = navigator.hardwareConcurrency || 8;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const lowPower = mobile && cores <= 4;
+  const auto = lowPower ? 'low' : mobile ? 'medium' : 'high';
 
-  let count = 32000;
-  if (mobile) count = 13000;
-  if (lowPower) count = 9000;
+  let level = auto;
+  try {
+    const saved = window.localStorage.getItem(QUALITY_KEY);
+    if (saved && QUALITY_LEVELS[saved]) level = saved;
+  } catch {
+    /* storage unavailable — fall back to the detected tier */
+  }
 
-  return {
-    mobile,
-    lowPower,
-    reducedMotion,
-    count,
-    dprCap: mobile ? 1.5 : 1.75,
-    snowCount: mobile ? 750 : 1500,
-    starCount: mobile ? 420 : 760,
-    moteCount: mobile ? 70 : 150,
-  };
+  return { mobile, lowPower, reducedMotion, auto, level, ...QUALITY_LEVELS[level] };
+}
+
+export function saveQualityLevel(level) {
+  try {
+    window.localStorage.setItem(QUALITY_KEY, level);
+  } catch {
+    /* storage unavailable — the choice simply will not persist */
+  }
 }

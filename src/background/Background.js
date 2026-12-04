@@ -495,4 +495,14 @@ export class Background {
     for (const u of this.timeUniforms) u.value = time;
     this.accent.lerp(this.accentTarget, Math.min(1, dt * 2.2));
   }
+
+  dispose() {
+    this.scene.remove(this.group);
+    this.group.traverse((obj) => {
+      obj.geometry?.dispose();
+      obj.material?.dispose();
+    });
+    this.timeUniforms.length = 0;
+    this.dprMaterials.length = 0;
+  }
 }

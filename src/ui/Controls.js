@@ -1,24 +1,26 @@
 import { gsap } from 'gsap';
-import { TREES } from '../config.js';
+import { QUALITY_LEVELS, QUALITY_ORDER, TREES } from '../config.js';
 
 const CHEVRON_LEFT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 5l7 7-7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const NAV_IDLE_MS = 2200;
+const QUALITY_LABELS = { high: '高', medium: '中', low: '低' };
 
 export class Controls {
-  constructor({ onPrev, onNext, reducedMotion = false }) {
+  constructor({ onPrev, onNext, onQuality, quality = 'high', reducedMotion = false }) {
     this.onPrev = onPrev;
     this.onNext = onNext;
+    this.onQuality = onQuality;
     this.reduced = reducedMotion;
     this.index = 0;
     this._navTimer = 0;
     this._navPinned = false;
-    this._build();
+    this._build(quality);
     this._bindNavReveal();
   }
 
-  _build() {
+  _build(quality) {
     const app = document.querySelector('#app');
     const wrapper = document.createElement('div');
     wrapper.innerHTML = `
@@ -49,6 +51,19 @@ export class Controls {
           <div class="meta__rule" aria-hidden="true"></div>
           <div class="meta__hint">拖拽旋转 · 双击绽放 · ← → 切换</div>
         </div>
+        <div class="quality" role="group" aria-label="画质">
+          <span class="quality__label">画质</span>
+          ${QUALITY_ORDER.map(
+            (level) => `
+          <button
+            class="quality__btn"
+            type="button"
+            data-level="${level}"
+            aria-pressed="${level === quality}"
+            title="画质：${QUALITY_LABELS[level]}（${QUALITY_LEVELS[level].count.toLocaleString('en-US')} 粒子）"
+          >${QUALITY_LABELS[level]}</button>`,
+          ).join('')}
+        </div>
       </div>
     `;
     while (wrapper.firstElementChild) {
@@ -63,6 +78,8 @@ export class Controls {
     this.elEn = app.querySelector('.js-en');
     this.brand = app.querySelector('.brand');
     this.meta = app.querySelector('.meta');
+    this.quality = app.querySelector('.quality');
+    this.qualityBtns = [...app.querySelectorAll('.quality__btn')];
     this.boot = document.querySelector('#boot');
 
     this.prevBtn.addEventListener('click', () => {
@@ -73,6 +90,15 @@ export class Controls {
       this.onNext();
       this._scheduleNavHide(900);
     });
+
+    for (const btn of this.qualityBtns) {
+      btn.addEventListener('click', () => {
+        const level = btn.dataset.level;
+        if (btn.getAttribute('aria-pressed') === 'true') return;
+        this.setQuality(level);
+        this.onQuality?.(level);
+      });
+    }
   }
 
   _bindNavReveal() {
@@ -120,6 +146,12 @@ export class Controls {
     if (!this._navPinned) this.ui.classList.remove('nav-awake');
   }
 
+  setQuality(level) {
+    for (const btn of this.qualityBtns) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.level === level));
+    }
+  }
+
   setTree(index, meta) {
     this.index = index;
     this.elCurrent.textContent = String(index + 1).padStart(2, '0');
@@ -145,7 +177,7 @@ export class Controls {
   ready() {
     if (this.boot) this.boot.classList.add('done');
     if (this.reduced) {
-      [this.brand, this.meta].forEach((el) => {
+      [this.brand, this.meta, this.quality].forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
       });
@@ -154,5 +186,6 @@ export class Controls {
 
     gsap.to(this.brand, { opacity: 1, y: 0, duration: 1.1, delay: 0.35, ease: 'power2.out' });
     gsap.to(this.meta, { opacity: 1, y: 0, duration: 1.1, delay: 0.5, ease: 'power2.out' });
+    gsap.to(this.quality, { opacity: 1, duration: 1.1, delay: 0.65, ease: 'power2.out' });
   }
 }

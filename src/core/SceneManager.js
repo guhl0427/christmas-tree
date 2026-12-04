@@ -79,6 +79,11 @@ export class SceneManager {
     this.camera.lookAt(0, 0.3, 0);
   }
 
+  setDprCap(cap) {
+    this.quality.dprCap = cap;
+    this._applyResize(true);
+  }
+
   resize() {
     if (this._resizeScheduled) return;
     this._resizeScheduled = true;
@@ -88,11 +93,11 @@ export class SceneManager {
     });
   }
 
-  _applyResize() {
+  _applyResize(force = false) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const dpr = Math.min(window.devicePixelRatio || 1, this.quality.dprCap);
-    if (w === this.width && h === this.height && dpr === this.dpr) return;
+    if (!force && w === this.width && h === this.height && dpr === this.dpr) return;
     this.width = w;
     this.height = h;
     this.dpr = dpr;
@@ -109,10 +114,13 @@ export class SceneManager {
     // The first valid size must apply immediately, though: a zero-sized
     // composer renders nothing and spams GL framebuffer warnings.
     const firstValid = !this._composerSized && w > 0 && h > 0;
-    if (firstValid) {
-      this._composerSized = true;
-      this.composer.setPixelRatio(dpr);
-      this.composer.setSize(w, h);
+    if (force || firstValid) {
+      clearTimeout(this._composerTimer);
+      if (w > 0 && h > 0) {
+        this._composerSized = true;
+        this.composer.setPixelRatio(dpr);
+        this.composer.setSize(w, h);
+      }
       return;
     }
 

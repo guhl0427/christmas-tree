@@ -1046,6 +1046,13 @@ export class ParticleSystem {
     const u = this.shared.uHoverStrength;
     u.value += (this.hoverTarget - u.value) * Math.min(1, dt * 7);
   }
+
+  dispose() {
+    this.group.removeFromParent();
+    this.geometry.dispose();
+    this.material.dispose();
+    this.mirrorMaterial.dispose();
+  }
 }
 
 export { STAR_COUNT };

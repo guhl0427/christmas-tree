@@ -32,9 +32,9 @@ export class MorphController {
     this.ps.setMotionScale(reducedMotion ? 0.35 : 1);
   }
 
-  intro(cloud) {
-    const meta = this.metas[0];
-    this.ps.prepareIntro(cloud, this.trees[0], meta.style);
+  intro(cloud, index = 0) {
+    const meta = this.metas[index];
+    this.ps.prepareIntro(cloud, this.trees[index], meta.style);
     this.ps.setTransition({
       exitStyle: meta.style,
       enterStyle: meta.style,
@@ -42,7 +42,7 @@ export class MorphController {
       tintA: linearAccent(meta.accent),
       tintB: linearAccent(meta.accent),
     });
-    this.index = 0;
+    this.index = index;
     this.morphing = true;
 
     const duration = this.reduced ? 1.8 : 3.6;
@@ -142,5 +142,11 @@ export class MorphController {
 
   prev() {
     return this.goTo(this.index - 1);
+  }
+
+  destroy() {
+    this.active?.kill();
+    this.active = null;
+    this.onSettled = null;
   }
 }
