@@ -99,13 +99,17 @@ async function buildParticles() {
 function step(dir) {
   if (!morph) return;
   const changed = dir < 0 ? morph.prev() : morph.next();
-  if (changed) controls.setTree(morph.index, TREES[morph.index]);
+  if (changed) {
+    controls.setTree(morph.index, TREES[morph.index]);
+    bg.setAccent(TREES[morph.index].accent);
+  }
 }
 
 function init() {
   try {
     sceneMgr = new SceneManager(stage, quality);
     bg = new Background(sceneMgr.scene, quality);
+    bg.setAccent(TREES[0].accent);
     controls = new Controls({
       onPrev: () => step(-1),
       onNext: () => step(1),

@@ -206,18 +206,18 @@ const groundVertex = /* glsl */ `
 const groundFragment = /* glsl */ `
   varying vec2 vUv;
   uniform float uTime;
+  uniform vec3 uAccent;
 
   void main() {
     vec2 p = (vUv - 0.5) * 2.0;
     float r = length(p * vec2(1.0, 0.9));
-    float warm = exp(-r * r * 8.5);
-    vec3 gold = vec3(0.32, 0.16, 0.05);
-    vec3 cool = vec3(0.018, 0.032, 0.07);
-    vec3 col = cool * exp(-r * r * 1.5) * 0.6;
-    col += gold * warm * (0.7 + 0.08 * sin(uTime * 0.7));
+    vec3 cool = vec3(0.02, 0.036, 0.078);
+    vec3 col = cool * exp(-r * r * 1.5) * 0.75;
+    float pool = exp(-r * r * 20.0);
+    col += uAccent * pool * 0.085;
     float ring = smoothstep(0.02, 0.0, abs(sin(r * 9.5 - uTime * 0.35)));
-    col += gold * ring * 0.05 * smoothstep(0.8, 0.15, r);
-    float a = smoothstep(0.62, 0.03, r) * 0.34 + warm * 0.24;
+    col += uAccent * ring * 0.03 * smoothstep(0.8, 0.15, r);
+    float a = smoothstep(0.62, 0.03, r) * 0.32 + pool * 0.14;
     gl_FragColor = vec4(col, a);
   }
 `;
@@ -229,6 +229,8 @@ export class Background {
     this.group = new THREE.Group();
     this.timeUniforms = [];
     this.dprMaterials = [];
+    this.accent = linear('#ffcf7a');
+    this.accentTarget = this.accent.clone();
     scene.add(this.group);
 
     const dpr = Math.min(window.devicePixelRatio || 1, quality.dprCap);
@@ -464,7 +466,7 @@ export class Background {
   _ground() {
     const material = this._track(
       new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 } },
+        uniforms: { uTime: { value: 0 }, uAccent: { value: this.accent } },
         vertexShader: groundVertex,
         fragmentShader: groundFragment,
         transparent: true,
@@ -480,11 +482,17 @@ export class Background {
     this.group.add(mesh);
   }
 
+  setAccent(hex) {
+    const next = linear(hex);
+    this.accentTarget.set(next.x, next.y, next.z);
+  }
+
   setPixelRatio(dpr) {
     for (const u of this.dprMaterials) u.value = dpr;
   }
 
   update(dt, time) {
     for (const u of this.timeUniforms) u.value = time;
+    this.accent.lerp(this.accentTarget, Math.min(1, dt * 2.2));
   }
 }

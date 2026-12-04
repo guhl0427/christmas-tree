@@ -252,8 +252,8 @@ const vertexShader = /* glsl */ `
     if (uMirror > 0.5) {
       float height = pos.y - (${GROUND_Y.toFixed(2)});
       pos.y = ${GROUND_Y.toFixed(2)} - height;
-      alpha *= 0.2 * smoothstep(0.0, 0.4, height) * (1.0 - smoothstep(2.4, 4.8, height));
-      size *= 1.2;
+      alpha *= 0.4 * smoothstep(0.0, 0.28, height) * (1.0 - smoothstep(0.5, 2.4, height));
+      size *= 1.35;
     }
 
     vec4 mv = modelViewMatrix * vec4(pos, 1.0);
