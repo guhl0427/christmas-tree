@@ -372,6 +372,129 @@ body {
   display: none;
 }
 
+/* ————— sound ————— */
+
+.sound-btn {
+  position: absolute;
+  left: clamp(22px, 4.4vw, 56px);
+  bottom: clamp(20px, 4vh, 36px);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px 9px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 7%, rgba(4, 6, 14, 0.4));
+  color: rgba(246, 239, 225, 0.86);
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: auto;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+
+.sound-btn[hidden] {
+  display: none;
+}
+
+.sound-btn__icon {
+  flex: none;
+  width: 15px;
+  height: 14px;
+  color: var(--accent);
+  transition: color 0.5s ease;
+}
+
+.sound-btn__icon--muted {
+  display: grid;
+  place-items: center;
+}
+
+.sound-btn__icon--muted svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+}
+
+.sound-btn__icon--bars {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+
+.sound-btn__icon--bars i {
+  display: block;
+  width: 2px;
+  height: 12px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: center;
+  transform: scaleY(0.6);
+}
+
+.sound-btn:hover,
+.sound-btn:focus-visible {
+  color: #fff6e3;
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, rgba(4, 6, 14, 0.4));
+}
+
+.sound-btn:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 4px;
+}
+
+.sound-btn[aria-pressed='true'] {
+  color: #fff6e3;
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, rgba(4, 6, 14, 0.4));
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--muted {
+  display: none;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars {
+  display: flex;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars i {
+  animation: sound-bar 1.35s ease-in-out infinite;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars i:nth-child(1) {
+  animation-delay: -0.15s;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars i:nth-child(2) {
+  animation-delay: -0.62s;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars i:nth-child(3) {
+  animation-delay: -0.3s;
+}
+
+.sound-btn[aria-pressed='true'] .sound-btn__icon--bars i:nth-child(4) {
+  animation-delay: -0.8s;
+}
+
+@keyframes sound-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+  }
+
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 /* ————— card entry ————— */
 
 .card-btn {
@@ -906,6 +1029,13 @@ body {
     width: 96px;
   }
 
+  .sound-btn {
+    gap: 7px;
+    padding: 8px 13px 8px 11px;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+  }
+
   .card-btn {
     gap: 7px;
     padding: 8px 13px 8px 11px;
@@ -1008,6 +1138,9 @@ body {
   .nav,
   .nav svg,
   .nav__glow,
+  .sound-btn,
+  .sound-btn__icon,
+  .sound-btn__icon--bars i,
   .card-btn,
   .card-btn__icon svg,
   .card-modal__scrim,
@@ -1017,5 +1150,10 @@ body {
   .card-input,
   .card-action {
     transition: none;
+  }
+
+  .sound-btn[aria-pressed='true'] .sound-btn__icon--bars i {
+    animation: none;
+    transform: scaleY(0.7);
   }
 }

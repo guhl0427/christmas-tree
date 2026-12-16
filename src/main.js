@@ -3,6 +3,7 @@ import { SceneManager } from './core/SceneManager.js';
 import { ParticleSystem } from './core/ParticleSystem.js';
 import { MorphController } from './core/MorphController.js';
 import { Interaction } from './core/Interaction.js';
+import { Soundscape } from './core/Soundscape.js';
 import { Background } from './background/Background.js';
 import { Controls } from './ui/Controls.js';
 import { CardDialog } from './ui/CardDialog.js';
@@ -31,6 +32,8 @@ let morph;
 let interaction;
 let controls;
 let cardDialog;
+let sound;
+let soundBusy = false;
 let trees = [];
 let currentIndex = linkedIndex >= 0 ? linkedIndex : 0;
 
@@ -89,6 +92,8 @@ function mountParticles(count) {
       particleSystem: ps,
       onPrev: () => step(-1),
       onNext: () => step(1),
+      onRipple: (_local, xNorm) => sound?.ripple(xNorm),
+      onToggleSound: () => toggleSound(),
       reducedMotion: quality.reducedMotion,
     });
   }
@@ -121,6 +126,7 @@ function exposeDev() {
       interaction,
       controls,
       dialog: cardDialog,
+      sound,
       trees,
       TREES,
     };
@@ -158,6 +164,7 @@ function selectTree(index) {
   const meta = TREES[index];
   controls.setTree(index, meta);
   bg.setAccent(meta.accent);
+  sound?.setTree(meta.style);
   document.title = `${meta.name} · Christmas Tree`;
   syncUrl();
 }
@@ -166,6 +173,14 @@ function setGreeting(value) {
   greeting = value;
   controls.setGreeting(value);
   syncUrl();
+}
+
+async function toggleSound() {
+  if (!sound || soundBusy) return;
+  soundBusy = true;
+  const on = await sound.setEnabled(!sound.enabled);
+  soundBusy = false;
+  controls?.setSound(on);
 }
 
 // Particle and background shader sizes are expressed in canvas pixels against
@@ -203,11 +218,14 @@ function init() {
   try {
     sceneMgr = new SceneManager(stage, quality);
     bg = new Background(sceneMgr.scene, quality);
+    sound = new Soundscape();
     controls = new Controls({
       onPrev: () => step(-1),
       onNext: () => step(1),
       onQuality: (level) => applyQuality(level),
       onCard: () => cardDialog?.open(currentIndex, greeting),
+      onSound: () => toggleSound(),
+      soundAvailable: Soundscape.isSupported(),
       quality: quality.level,
       reducedMotion: quality.reducedMotion,
       greeting,

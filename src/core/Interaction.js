@@ -4,13 +4,25 @@ const ROTATE_SPEED = 0.0056;
 const IDLE_SPEED = 0.055;
 
 export class Interaction {
-  constructor({ dom, treeGroup, camera, particleSystem, onPrev, onNext, reducedMotion = false }) {
+  constructor({
+    dom,
+    treeGroup,
+    camera,
+    particleSystem,
+    onPrev,
+    onNext,
+    onRipple,
+    onToggleSound,
+    reducedMotion = false,
+  }) {
     this.dom = dom;
     this.treeGroup = treeGroup;
     this.camera = camera;
     this.ps = particleSystem;
     this.onPrev = onPrev;
     this.onNext = onNext;
+    this.onRipple = onRipple;
+    this.onToggleSound = onToggleSound;
     this.idleSpeed = reducedMotion ? 0.012 : IDLE_SPEED;
 
     this.raycaster = new THREE.Raycaster();
@@ -60,7 +72,9 @@ export class Interaction {
     this._onPointerLeave = () => this.pointerLeave();
     this._onDoubleClick = (e) => {
       const local = this.computeLocal(e.clientX, e.clientY);
-      if (local) this.ps.ripple(local);
+      if (!local) return;
+      this.ps.ripple(local);
+      this.onRipple?.(local, (e.clientX - this.rect.left) / this.rect.width);
     };
     this._onKeyDown = (e) => {
       if (e.repeat) return;
@@ -77,6 +91,8 @@ export class Interaction {
       } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
         e.preventDefault();
         this.onNext();
+      } else if (e.key === 'm' || e.key === 'M') {
+        this.onToggleSound?.();
       }
     };
 
@@ -148,7 +164,10 @@ export class Interaction {
           Math.hypot(e.clientX - this.lastTapX, e.clientY - this.lastTapY) < 46
         ) {
           const local = this.computeLocal(e.clientX, e.clientY);
-          if (local) this.ps.ripple(local);
+          if (local) {
+            this.ps.ripple(local);
+            this.onRipple?.(local, (e.clientX - this.rect.left) / this.rect.width);
+          }
           this.lastTapTime = 0;
         } else {
           this.lastTapTime = now;
