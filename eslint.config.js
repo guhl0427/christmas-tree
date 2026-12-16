@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist', 'node_modules', 'public', 'references'] },
+  { ignores: ['dist', 'node_modules', 'public'] },
   js.configs.recommended,
   {
     languageOptions: {
