@@ -3,21 +3,32 @@ import { QUALITY_LEVELS, QUALITY_ORDER, TREES } from '../config.js';
 
 const CHEVRON_LEFT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9.5 5l7 7-7 7" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const ICON_CARD = `<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="1.5" stroke="currentColor" stroke-width="1.2"/><path d="M12 8.2l1.02 2.06 2.28.33-1.65 1.6.39 2.27L12 13.37l-2.04 1.09.39-2.27-1.65-1.6 2.28-.33z" fill="currentColor"/></svg>`;
 
 const NAV_IDLE_MS = 2200;
 const QUALITY_LABELS = { high: '高', medium: '中', low: '低' };
 
 export class Controls {
-  constructor({ onPrev, onNext, onQuality, quality = 'high', reducedMotion = false }) {
+  constructor({
+    onPrev,
+    onNext,
+    onQuality,
+    onCard,
+    quality = 'high',
+    reducedMotion = false,
+    greeting = '',
+  }) {
     this.onPrev = onPrev;
     this.onNext = onNext;
     this.onQuality = onQuality;
+    this.onCard = onCard;
     this.reduced = reducedMotion;
     this.index = 0;
     this._navTimer = 0;
     this._navPinned = false;
     this._build(quality);
     this._bindNavReveal();
+    this.setGreeting(greeting);
   }
 
   _build(quality) {
@@ -49,6 +60,10 @@ export class Controls {
             <div class="meta__en js-en"></div>
           </div>
           <div class="meta__rule" aria-hidden="true"></div>
+          <div class="meta__to" hidden>
+            <span class="meta__to-label">To</span>
+            <span class="js-to"></span>
+          </div>
         </div>
         <div class="quality" role="group" aria-label="画质">
           <span class="quality__label">画质</span>
@@ -63,6 +78,10 @@ export class Controls {
           >${QUALITY_LABELS[level]}</button>`,
           ).join('')}
         </div>
+        <button class="card-btn" type="button" title="制作贺卡" disabled>
+          <span class="card-btn__icon" aria-hidden="true">${ICON_CARD}</span>
+          <span class="card-btn__label">制作贺卡</span>
+        </button>
       </div>
     `;
     while (wrapper.firstElementChild) {
@@ -79,6 +98,9 @@ export class Controls {
     this.meta = app.querySelector('.meta');
     this.quality = app.querySelector('.quality');
     this.qualityBtns = [...app.querySelectorAll('.quality__btn')];
+    this.cardBtn = app.querySelector('.card-btn');
+    this.toRow = app.querySelector('.meta__to');
+    this.elTo = app.querySelector('.js-to');
     this.boot = document.querySelector('#boot');
 
     this.prevBtn.addEventListener('click', () => {
@@ -98,6 +120,8 @@ export class Controls {
         this.onQuality?.(level);
       });
     }
+
+    this.cardBtn.addEventListener('click', () => this.onCard?.());
   }
 
   _bindNavReveal() {
@@ -151,6 +175,11 @@ export class Controls {
     }
   }
 
+  setGreeting(text) {
+    this.elTo.textContent = text;
+    this.toRow.hidden = !text;
+  }
+
   setTree(index, meta) {
     this.index = index;
     this.elCurrent.textContent = String(index + 1).padStart(2, '0');
@@ -174,9 +203,10 @@ export class Controls {
   }
 
   ready() {
+    this.cardBtn.disabled = false;
     if (this.boot) this.boot.classList.add('done');
     if (this.reduced) {
-      [this.brand, this.meta, this.quality].forEach((el) => {
+      [this.brand, this.meta, this.quality, this.cardBtn].forEach((el) => {
         el.style.opacity = '1';
         el.style.transform = 'none';
       });
@@ -186,5 +216,6 @@ export class Controls {
     gsap.to(this.brand, { opacity: 1, y: 0, duration: 1.1, delay: 0.35, ease: 'power2.out' });
     gsap.to(this.meta, { opacity: 1, y: 0, duration: 1.1, delay: 0.5, ease: 'power2.out' });
     gsap.to(this.quality, { opacity: 1, duration: 1.1, delay: 0.65, ease: 'power2.out' });
+    gsap.to(this.cardBtn, { opacity: 1, duration: 1.1, delay: 0.65, ease: 'power2.out' });
   }
 }

@@ -57,6 +57,7 @@ export class SceneManager {
     this.timer.connect(document);
     this.loop = null;
     this.onResize = null;
+    this.paused = false;
 
     this.width = window.innerWidth;
     this.height = window.innerHeight;
@@ -135,13 +136,23 @@ export class SceneManager {
     this.loop = fn;
   }
 
+  // Stops drawing the main viewport while a modal capture renderer is active;
+  // the simulation loop keeps running so the shared scene stays alive.
+  pause() {
+    this.paused = true;
+  }
+
+  resume() {
+    this.paused = false;
+  }
+
   start() {
     this.renderer.setAnimationLoop(() => {
       this.timer.update();
       const dt = Math.min(this.timer.getDelta(), 0.05);
       const time = this.timer.getElapsed();
       this.loop?.(dt, time);
-      this.composer.render();
+      if (!this.paused) this.composer.render();
     });
   }
 }

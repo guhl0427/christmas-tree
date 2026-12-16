@@ -277,6 +277,40 @@ body {
   background: linear-gradient(90deg, transparent, var(--line) 20%, var(--line) 80%, transparent);
 }
 
+.meta__to {
+  display: flex;
+  align-items: baseline;
+  gap: 0.55em;
+  max-width: min(64vw, 320px);
+  margin-top: 4px;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #f6efe1;
+}
+
+.meta__to[hidden] {
+  display: none;
+}
+
+.meta__to-label {
+  flex: none;
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--accent);
+  transition: color 0.5s ease;
+}
+
+.meta__to .js-to {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ————— quality ————— */
 
 .quality {
@@ -335,6 +369,412 @@ body {
 
 /* Hidden for now: the tiers look too alike to be worth a control. */
 .quality {
+  display: none;
+}
+
+/* ————— card entry ————— */
+
+.card-btn {
+  position: absolute;
+  right: clamp(22px, 4.4vw, 56px);
+  bottom: clamp(20px, 4vh, 36px);
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px 9px 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 7%, rgba(4, 6, 14, 0.4));
+  color: rgba(246, 239, 225, 0.86);
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: auto;
+  transition:
+    color 0.3s ease,
+    border-color 0.3s ease,
+    background 0.3s ease;
+}
+
+.card-btn__icon {
+  display: grid;
+  place-items: center;
+}
+
+.card-btn__icon svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  color: var(--accent);
+  transition:
+    color 0.5s ease,
+    transform 0.3s ease;
+}
+
+.card-btn:hover,
+.card-btn:focus-visible {
+  color: #fff6e3;
+  border-color: color-mix(in srgb, var(--accent) 68%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, rgba(4, 6, 14, 0.4));
+}
+
+.card-btn:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 4px;
+}
+
+.card-btn:active .card-btn__icon svg {
+  transform: translateY(1px);
+}
+
+/* ————— card dialog ————— */
+
+.card-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 3vh, 32px);
+}
+
+.card-modal[hidden] {
+  display: none;
+}
+
+.card-modal__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(2, 3, 9, 0.68);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.card-modal.is-open .card-modal__scrim {
+  opacity: 1;
+}
+
+.card-modal__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(250px, 300px);
+  align-items: center;
+  gap: clamp(22px, 3.2vw, 44px);
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 2 * clamp(14px, 3vh, 32px));
+  padding: clamp(22px, 3.2vh, 34px) clamp(22px, 3vw, 38px);
+  border: 1px solid rgba(255, 222, 170, 0.14);
+  border-radius: 6px;
+  background: rgba(8, 10, 20, 0.78);
+  opacity: 0;
+  transform: translateY(10px) scale(0.985);
+  transition:
+    opacity 0.35s ease,
+    transform 0.45s cubic-bezier(0.22, 0.68, 0.24, 1);
+  outline: none;
+  overflow-y: auto;
+}
+
+.card-modal.is-open .card-modal__panel {
+  opacity: 1;
+  transform: none;
+}
+
+.card-modal__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: rgba(240, 233, 215, 0.55);
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+
+.card-modal__close:hover,
+.card-modal__close:focus-visible {
+  color: #fff6e3;
+}
+
+.card-modal__close svg {
+  width: 16px;
+  height: 16px;
+}
+
+.card-modal button:focus-visible,
+.card-modal input:focus-visible {
+  outline: 1px solid color-mix(in srgb, var(--accent) 65%, transparent);
+  outline-offset: 3px;
+}
+
+.card-frame {
+  width: clamp(168px, 26vh, 236px);
+  aspect-ratio: 9 / 16;
+  border: 1px solid rgba(255, 222, 170, 0.2);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #04050c;
+}
+
+.card-frame__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-modal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: clamp(240px, 30vw, 300px);
+  min-width: 0;
+}
+
+.card-head__title {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 300;
+  font-size: 20px;
+  letter-spacing: 0.3em;
+  color: #f6efe1;
+}
+
+.card-head__sub {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.card-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+
+.card-field__label {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--faint);
+}
+
+.card-field__label em {
+  margin-left: 4px;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  color: rgba(214, 218, 238, 0.34);
+}
+
+.card-trees {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.card-tree {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 3px;
+  background: transparent;
+  color: rgba(214, 218, 238, 0.66);
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    color 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.card-tree__dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dot, #fff);
+  opacity: 0.85;
+}
+
+.card-tree__no {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: rgba(214, 218, 238, 0.38);
+}
+
+.card-tree__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.card-tree:hover,
+.card-tree:focus-visible {
+  color: #f6efe1;
+  border-color: rgba(255, 222, 170, 0.28);
+}
+
+.card-tree[aria-pressed='true'] {
+  color: #f6efe1;
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+}
+
+.card-tree:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.card-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  background: rgba(4, 6, 14, 0.55);
+  color: #f6efe1;
+  font-family: var(--sans);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  outline: none;
+  transition: border-color 0.25s ease;
+}
+
+.card-input::placeholder {
+  color: rgba(214, 218, 238, 0.32);
+}
+
+.card-input:focus {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.card-input:disabled {
+  opacity: 0.55;
+}
+
+.card-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  background: transparent;
+  color: #f6efe1;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.card-action__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+
+.card-action__icon svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.card-action__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.card-action__title {
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  color: #f6efe1;
+}
+
+.card-action__hint {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+
+.card-action:hover,
+.card-action:focus-visible {
+  border-color: rgba(255, 222, 170, 0.3);
+}
+
+.card-action--primary {
+  border-color: color-mix(in srgb, var(--accent) 44%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+}
+
+.card-action--primary:hover,
+.card-action--primary:focus-visible {
+  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.card-action:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.card-action__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.card-action.is-recording .card-action__progress {
+  opacity: 1;
+}
+
+.card-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: rgba(255, 170, 170, 0.85);
+}
+
+.card-note:empty {
   display: none;
 }
 
@@ -465,6 +905,43 @@ body {
   .meta__rule {
     width: 96px;
   }
+
+  .card-btn {
+    gap: 7px;
+    padding: 8px 13px 8px 11px;
+    font-size: 11px;
+    letter-spacing: 0.16em;
+  }
+
+  .card-modal {
+    padding: 12px;
+  }
+
+  .card-modal__panel {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    width: min(100%, 380px);
+    max-height: calc(100vh - 24px);
+    gap: 14px;
+    padding: 16px 18px 18px;
+  }
+
+  .card-frame {
+    width: clamp(128px, 22vh, 184px);
+  }
+
+  .card-modal__body {
+    width: 100%;
+    gap: 12px;
+  }
+
+  .card-head__title {
+    font-size: 17px;
+  }
+
+  .card-head__sub {
+    display: none;
+  }
 }
 
 @media (max-width: 560px) {
@@ -492,6 +969,37 @@ body {
   }
 }
 
+@media (max-height: 640px) and (min-width: 721px) {
+  .card-modal__panel {
+    gap: 26px;
+    padding: 16px 26px;
+  }
+
+  .card-frame {
+    width: clamp(130px, 30vh, 200px);
+  }
+
+  .card-modal__body {
+    gap: 11px;
+  }
+
+  .card-head__sub {
+    display: none;
+  }
+
+  .card-tree {
+    padding: 6px 8px;
+  }
+
+  .card-input {
+    padding: 8px 10px;
+  }
+
+  .card-action {
+    padding: 8px 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .boot__line::after {
     animation-duration: 4s;
@@ -499,7 +1007,15 @@ body {
 
   .nav,
   .nav svg,
-  .nav__glow {
+  .nav__glow,
+  .card-btn,
+  .card-btn__icon svg,
+  .card-modal__scrim,
+  .card-modal__panel,
+  .card-modal__close,
+  .card-tree,
+  .card-input,
+  .card-action {
     transition: none;
   }
 }
