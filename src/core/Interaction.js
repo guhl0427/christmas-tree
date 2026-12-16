@@ -60,7 +60,7 @@ export class Interaction {
     this._onPointerLeave = () => this.pointerLeave();
     this._onDoubleClick = (e) => {
       const local = this.computeLocal(e.clientX, e.clientY);
-      if (local) this.ps.burst(local);
+      if (local) this.ps.ripple(local);
     };
     this._onKeyDown = (e) => {
       if (e.repeat) return;
@@ -141,7 +141,7 @@ export class Interaction {
           Math.hypot(e.clientX - this.lastTapX, e.clientY - this.lastTapY) < 46
         ) {
           const local = this.computeLocal(e.clientX, e.clientY);
-          if (local) this.ps.burst(local);
+          if (local) this.ps.ripple(local);
           this.lastTapTime = 0;
         } else {
           this.lastTapTime = now;

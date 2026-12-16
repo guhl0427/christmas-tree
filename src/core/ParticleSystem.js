@@ -22,6 +22,9 @@ const TIER_KEEP = 0.82;
 const TIER_JITTER = 0.12;
 const THREAD_PULL = 0.7;
 const THREAD_JITTER = 0.2;
+const RIPPLE_WIDTH = 0.22;
+const RIPPLE_PUSH = 0.1;
+const RIPPLE_MAX_RADIUS = 3.0;
 
 const frac = (v) => v - Math.floor(v);
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -33,8 +36,9 @@ const vertexShader = /* glsl */ `
   uniform float uSizeScale;
   uniform vec3 uHover;
   uniform float uHoverStrength;
-  uniform vec3 uBurst;
-  uniform float uBurstStrength;
+  uniform vec3 uRipple;
+  uniform float uRippleStrength;
+  uniform float uRippleRadius;
   uniform float uStarGlow;
   uniform float uBrightness;
   uniform float uMirror;
@@ -261,13 +265,15 @@ const vertexShader = /* glsl */ `
     alpha *= 1.0 + hover * 0.8;
     size *= 1.0 + hover * 0.45;
 
-    vec3 burstDelta = pos - uBurst;
-    float bd = length(burstDelta);
-    float burst = (1.0 - smoothstep(0.0, 1.9, bd)) * uBurstStrength;
-    pos += (burstDelta / max(bd, 0.001)) * burst * 1.0;
-    pos.y += burst * 0.35;
-    alpha *= 1.0 + burst * 0.9;
-    size *= 1.0 + burst * 0.7;
+    vec3 rippleDelta = pos - uRipple;
+    float rd = length(rippleDelta);
+    float ring = (rd - uRippleRadius) / ${RIPPLE_WIDTH.toFixed(2)};
+    float ripple =
+      exp(-ring * ring) * uRippleStrength * smoothstep(0.0, 0.55, uRippleRadius);
+    pos += (rippleDelta / max(rd, 0.001)) * ripple * ${RIPPLE_PUSH.toFixed(2)} * uMotionScale;
+    alpha *= 1.0 + ripple * 0.75;
+    size *= 1.0 + ripple * 0.4;
+    col += tint * ripple * 0.22 * uMotionScale;
 
     float twinkle = 0.76 + 0.24 * sin(uTime * (0.8 + aSeed * 2.2) + aPhase * 6.2831853);
     alpha *= mix(1.0, uStarGlow, isStar) * twinkle;
@@ -598,8 +604,9 @@ export class ParticleSystem {
       uSizeScale: { value: 1 },
       uHover: { value: new THREE.Vector3(0, 2, 0) },
       uHoverStrength: { value: 0 },
-      uBurst: { value: new THREE.Vector3(0, 0, 0) },
-      uBurstStrength: { value: 0 },
+      uRipple: { value: new THREE.Vector3(0, 0, 0) },
+      uRippleStrength: { value: 0 },
+      uRippleRadius: { value: 0 },
       uStarGlow: { value: 0 },
       uBrightness: { value: 1 },
       uExitStyle: { value: 0 },
@@ -813,7 +820,7 @@ export class ParticleSystem {
     const settled =
       this.shared.uProgress.value >= 0.999999 &&
       this.shared.uHoverStrength.value < 1e-3 &&
-      this.shared.uBurstStrength.value < 1e-3;
+      this.shared.uRippleStrength.value < 1e-3;
     if (settled) this._snapshotSettled();
     else this._snapshotFull();
   }
@@ -901,8 +908,9 @@ export class ParticleSystem {
       uTime,
       uHover,
       uHoverStrength,
-      uBurst,
-      uBurstStrength,
+      uRipple,
+      uRippleStrength,
+      uRippleRadius,
       uExitStyle,
       uEnterStyle,
       uIdleStyle,
@@ -912,13 +920,14 @@ export class ParticleSystem {
     const global = uProgress.value;
     const time = uTime.value;
     const hs = uHoverStrength.value;
-    const bs = uBurstStrength.value;
+    const rs = uRippleStrength.value;
+    const rippleRadius = uRippleRadius.value;
     const hx = uHover.value.x;
     const hy = uHover.value.y;
     const hz = uHover.value.z;
-    const bx = uBurst.value.x;
-    const by = uBurst.value.y;
-    const bz = uBurst.value.z;
+    const rx = uRipple.value.x;
+    const ry = uRipple.value.y;
+    const rz = uRipple.value.z;
     const exitStyle = uExitStyle.value;
     const enterStyle = uEnterStyle.value;
     const idleStyle = uIdleStyle.value;
@@ -990,15 +999,17 @@ export class ParticleSystem {
         z += (dz / hd) * infl;
       }
 
-      if (bs > 0.001) {
-        let dx = x - bx;
-        let dy = y - by;
-        let dz = z - bz;
-        const bd = Math.max(Math.hypot(dx, dy, dz), 0.001);
-        const infl = (1 - smoothstepInverted(bd, 0, 1.9)) * bs;
-        x += (dx / bd) * infl;
-        y += (dy / bd) * infl + infl * 0.35;
-        z += (dz / bd) * infl;
+      if (rs > 0.001) {
+        const dx = x - rx;
+        const dy = y - ry;
+        const dz = z - rz;
+        const rd = Math.max(Math.hypot(dx, dy, dz), 0.001);
+        const band = (rd - rippleRadius) / RIPPLE_WIDTH;
+        const emerge = smoothstepInverted(rippleRadius, 0, 0.55);
+        const infl = Math.exp(-band * band) * rs * emerge * RIPPLE_PUSH * motion;
+        x += (dx / rd) * infl;
+        y += (dy / rd) * infl;
+        z += (dz / rd) * infl;
       }
 
       start[i3] = x;
@@ -1035,16 +1046,18 @@ export class ParticleSystem {
     this.hoverTarget = value;
   }
 
-  burst(pointLocal) {
+  ripple(pointLocal) {
     if (!pointLocal) return;
-    this.shared.uBurst.value.copy(pointLocal);
-    gsap.killTweensOf(this.shared.uBurstStrength);
-    const strength = this.shared.uBurstStrength;
+    const { uRipple, uRippleStrength: strength, uRippleRadius: radius } = this.shared;
+    uRipple.value.copy(pointLocal);
+    gsap.killTweensOf([strength, radius]);
     strength.value = 0;
+    radius.value = 0;
     gsap
       .timeline()
-      .to(strength, { value: 1, duration: 0.24, ease: 'power2.out' })
-      .to(strength, { value: 0, duration: 1.1, ease: 'power2.inOut' });
+      .to(strength, { value: 1, duration: 0.16, ease: 'power2.out' }, 0)
+      .to(radius, { value: RIPPLE_MAX_RADIUS, duration: 1.35, ease: 'power2.out' }, 0)
+      .to(strength, { value: 0, duration: 0.95, ease: 'power2.in' }, 0.4);
   }
 
   update(dt, time) {
